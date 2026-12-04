@@ -175,6 +175,7 @@
   const dom = {
     screens: {
       setup: $('#screen-setup'),
+      day: $('#screen-day'),
       game: $('#screen-game'),
       taskhub: $('#screen-taskhub'),
       leaderboard: $('#screen-leaderboard'),

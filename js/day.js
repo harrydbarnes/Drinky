@@ -1,4 +1,4 @@
-/* The Late Arrival: one shared device, no account or server required. */
+/* The Late Arrival: shared phone by default, with optional device-local invite links. */
 (() => {
   'use strict';
   const KEY = 'drinky_late_arrival_v1';
@@ -121,21 +121,41 @@
     [3,'mission','Get three people to nominate a fictional character as the group’s mascot.',['mate']],
   ].map(([tier, type, text, tags], id) => ({ id, tier, type, text, tags }));
   const root = document.getElementById('day-app');
+  const params = new URLSearchParams(window.location.search);
+  const inviteToken = params.get('invite');
+  const invitePlace = Number(params.get('arrival'));
+  const guestMode = /^[a-f0-9]{32}$/.test(inviteToken || '') && Number.isSafeInteger(invitePlace) && invitePlace > 0 && invitePlace <= 10000;
+  const storageKey = guestMode ? KEY + '_invite_' + inviteToken : KEY;
   let data = { arrivals: [] };
   let draft = null;
   let active = null;
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && Array.isArray(saved.arrivals)) data = saved;
   } catch (_) { /* Start fresh if storage is unavailable or invalid. */ }
   let storageAvailable = true;
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+    try { localStorage.setItem(storageKey, JSON.stringify(data)); return true; }
     catch (_) { storageAvailable = false; return false; }
   };
   const esc = (value) => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n % 10] || 'th'));
   const scrollTop = () => { document.getElementById('screen-day').scrollTop = 0; };
+  const nextPosition = () => guestMode ? invitePlace : data.arrivals.length + 1;
+  const currentPosition = () => guestMode ? invitePlace : active + 1;
+  function makeToken() {
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  function inviteUrl(invite, index) {
+    const url = new URL(window.location.href);
+    url.search = ''; url.hash = '';
+    url.searchParams.set('invite', invite.token);
+    url.searchParams.set('arrival', String(index + 1));
+    return url.href;
+  }
   function choose(answers, position, exclude = []) {
     const arrivalTier = position === 1 ? 1 : position <= 3 ? 2 : 3;
     const spiceCap = { mild: 1, medium: 2, hot: 3 }[answers.spice];
@@ -152,17 +172,44 @@
   }
   function home() {
     active = null; draft = null;
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">A game for the whole day</span><h1>The Late Arrival</h1><p>One phone. Five quick questions. A secret mission for everyone as they arrive.</p></div>
+    if (guestMode) return guestHome();
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">A game for the whole day</span><h1>The Late Arrival</h1><p>Pass one phone around, or invite someone to play on their own. Five quick questions and a secret mission for each arrival.</p></div>
       <div class="card glass day-explainer"><div><span>01</span> Pass the phone to the next arrival.</div><div><span>02</span> They answer privately and get a mission.</div><div><span>03</span> Carry on with your day and try to pull it off.</div></div>
       ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save your day. Progress will be lost if you close or reload the page.</p>'}
       <p class="day-note">Later arrivals get a trickier challenge, up to the comfort level they choose. Anyone can skip or swap a mission.</p>
       <button class="btn btn-primary btn-lg" data-action="new">${data.arrivals.length ? 'Next arrival' : 'First arrival'} →</button>
+      <button class="btn btn-ghost btn-lg day-cancel" data-action="invite-form">Invite to their own phone</button>
       <div class="arrivals-head"><h2>Today’s arrivals</h2><span>${data.arrivals.length}</span></div>
-      ${data.arrivals.length ? `<p class="day-small">Tap your name to privately revisit your mission. Anyone using this phone can open it.</p><div class="arrivals">${data.arrivals.map((p,i)=>`<button class="arrival" data-action="view" data-index="${i}"><span class="arrival-number">${ord(i+1)}</span><strong>${esc(p.name)}</strong><span>${p.done ? '✓ Done' : 'View privately →'}</span></button>`).join('')}</div><button class="text-button reset-day" data-action="reset">Start a new day</button>` : '<p class="day-small">No one has checked in yet. The first arrival gets the gentlest start.</p>'}`;
+      ${data.arrivals.length ? `<p class="day-small">Tap a shared-phone player to revisit their mission or an invited player to reopen their link. Anyone using this phone can view shared-phone missions.</p><div class="arrivals">${data.arrivals.map((p,i)=>`<button class="arrival" data-action="${p.invited ? 'invite-view' : 'view'}" data-index="${i}"><span class="arrival-number">${ord(i+1)}</span><strong>${esc(p.name)}</strong><span>${p.invited ? 'Invite link →' : p.done ? '✓ Done' : 'View privately →'}</span></button>`).join('')}</div><button class="text-button reset-day" data-action="reset">Start a new day</button>` : '<p class="day-small">No one has checked in yet. The first arrival gets the gentlest start.</p>'}`;
+    scrollTop();
+  }
+  function guestHome() {
+    const joined = data.arrivals.length > 0;
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Your invitation · ${ord(invitePlace)} arrival</span><h1>The Late Arrival</h1><p>You’ve been invited to play on your own phone. Answer five quick questions for your secret mission.</p></div>
+      <div class="card glass"><p class="day-note">Your place was reserved when your host made this link. Your mission stays on this phone and does not sync to the host.</p></div>
+      ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save your mission. Keep this page open.</p>'}
+      <button class="btn btn-primary btn-lg" data-action="${joined ? 'guest-view' : 'new'}">${joined ? 'View my mission privately' : 'Get started'} →</button>
+      <p class="day-small">Keep this link to return to your mission on this browser. Opening it on another device starts a separate mission.</p>`;
+    scrollTop();
+  }
+  function inviteForm() {
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(nextPosition())} arrival</span><h1>Invite their phone</h1><p>Create a separate link for this person when they arrive. Their place is reserved when you create it.</p></div>
+      <form id="invite-form"><label class="field-label" for="invite-name">Who’s arriving?</label><input id="invite-name" name="name" type="text" maxlength="20" required autocomplete="off" placeholder="Player name"><p class="day-note">The name is for your list only. You’ll need to tell each person to open their own link. Their answers and mission stay on their phone.</p><p id="invite-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Create their link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>`;
+    scrollTop();
+  }
+  function showInvite(index) {
+    const invitation = data.arrivals[index];
+    if (!invitation || !invitation.invited) return home();
+    const url = inviteUrl(invitation, index);
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(index + 1)} arrival · link ready</span><h1>Send to ${esc(invitation.name)}</h1><p>Send this link just to them. It opens their private quiz on their own phone.</p></div>
+      ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save the invite or arrival order. Keep this page open.</p>'}
+      <label class="field-label" for="invite-link">Their invitation link</label><input id="invite-link" type="text" readonly value="${esc(url)}" aria-describedby="invite-help">
+      <p class="day-note" id="invite-help">Their place is reserved, but this phone cannot tell when they join or finish. Don’t reuse this link for someone else.</p>
+      <p id="share-message" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="button" data-action="share-invite" data-index="${index}">Share link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="copy-invite">Copy link</button><button class="text-button close-mission" data-action="home">Back to arrivals →</button>`;
     scrollTop();
   }
   function quiz() {
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(data.arrivals.length+1)} arrival · just for you</span><h1>Welcome in 👋</h1><p>Keep the screen to yourself. Your answers pick the flavour of your mission.</p></div>
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(nextPosition())} arrival · just for you</span><h1>Welcome in 👋</h1><p>Keep the screen to yourself. Your answers pick the flavour of your mission.</p></div>
       <form id="day-form"><label class="field-label" for="arrival-name">What’s your name?</label><input id="arrival-name" name="name" type="text" maxlength="20" autocomplete="off" required placeholder="Your name" value="${esc(draft?.name || '')}">
       ${questions.map(q=>`<fieldset class="quiz-field"><legend>${esc(q.title)}</legend><div class="quiz-options">${q.options.map(([value,label])=>`<label class="quiz-option"><input type="radio" name="${q.key}" value="${value}" required ${draft?.[q.key]===value?'checked':''}><span>${esc(label)}</span></label>`).join('')}</div></fieldset>`).join('')}
       <p class="day-note">Your choices set a comfort ceiling. Later arrivals are challenged more, never beyond it.</p><p id="day-error" class="form-message" role="status" hidden></p><button type="submit" class="btn btn-primary btn-lg">Get my secret mission →</button><button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="home">Cancel</button></form>`;
@@ -171,14 +218,24 @@
   function reveal() {
     const p = data.arrivals[active]; if (!p) return home();
     const m = bank.find(item => item.id === p.missionId); if (!m) return home();
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(active+1)} arrival · ${esc(p.name)}</span><h1>For your eyes only 🤫</h1><p>Keep this screen to yourself. You can come back to it on this phone.</p></div>
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(currentPosition())} arrival · ${esc(p.name)}</span><h1>For your eyes only 🤫</h1><p>Keep this screen to yourself. You can come back to it on this phone.</p></div>
       ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save your mission. Keep this page open.</p>'}
       <div class="mission-card glass"><span class="mission-label">🔒 SECRET ${m.type === 'word' ? 'PHRASE' : 'MISSION'}</span><p>${esc(m.text)}</p><div class="mission-help">Don’t read this aloud. Work it into the day without giving the game away.</div></div>
       <button class="btn btn-success btn-lg" data-action="done">${p.done ? '✓ Marked as done' : '✓ I pulled it off'}</button>
-      <button class="btn btn-ghost btn-lg day-cancel" data-action="swap">Swap for another mission</button><button class="text-button close-mission" data-action="home">Hide mission &amp; pass the phone →</button>`;
+      <button class="btn btn-ghost btn-lg day-cancel" data-action="swap">Swap for another mission</button><button class="text-button close-mission" data-action="home">${guestMode ? 'Hide mission →' : 'Hide mission &amp; pass the phone →'}</button>`;
     scrollTop();
   }
   root.addEventListener('submit', e => {
+    if (e.target.id === 'invite-form') {
+      e.preventDefault();
+      const name = new FormData(e.target).get('name').trim();
+      const error = document.getElementById('invite-error');
+      if (!name || data.arrivals.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        error.textContent = name ? 'That name is already in today’s list.' : 'Enter a name.'; error.hidden = false; return;
+      }
+      data.arrivals.push({ name, invited: true, token: makeToken() });
+      save(); showInvite(data.arrivals.length - 1); return;
+    }
     if (e.target.id !== 'day-form') return;
     e.preventDefault();
     const f = new FormData(e.target), answers = Object.fromEntries(f.entries());
@@ -186,7 +243,7 @@
     const error = document.getElementById('day-error');
     if (!answers.name) { error.textContent='Enter your name to join.'; error.hidden=false; return; }
     if (data.arrivals.some(p => p.name.toLowerCase() === answers.name.toLowerCase())) { error.textContent='That name is already in today’s list. Choose another name or open your existing mission.'; error.hidden=false; return; }
-    const mission = choose(answers, data.arrivals.length+1, data.arrivals.map(p=>p.missionId));
+    const mission = choose(answers, nextPosition(), data.arrivals.map(p=>p.missionId));
     data.arrivals.push({ name: answers.name, answers, missionId: mission.id, done: false });
     active = data.arrivals.length-1; save(); reveal();
   });
@@ -196,14 +253,34 @@
     if (action === 'home') home();
     if (action === 'new') { draft = {}; quiz(); }
     if (action === 'view') { active = Number(button.dataset.index); reveal(); }
+    if (action === 'guest-view') { active = 0; reveal(); }
+    if (action === 'invite-form' && !guestMode) inviteForm();
+    if (action === 'invite-view' && !guestMode) showInvite(Number(button.dataset.index));
+    if (action === 'share-invite' || action === 'copy-invite') {
+      const input = document.getElementById('invite-link');
+      const message = document.getElementById('share-message');
+      const copy = async () => {
+        try { await navigator.clipboard.writeText(input.value); message.textContent = 'Link copied. Send it to this player.'; }
+        catch (_) { input.focus(); input.select(); message.textContent = 'Select and copy the link above.'; }
+        message.hidden = false;
+      };
+      if (action === 'share-invite' && navigator.share) {
+        navigator.share({ title: 'The Late Arrival', text: 'Your secret mission awaits.', url: input.value }).catch(error => { if (error.name !== 'AbortError') copy(); });
+      } else copy();
+    }
     if (action === 'done' && data.arrivals[active]) { data.arrivals[active].done = true; save(); reveal(); }
     if (action === 'swap' && data.arrivals[active]) {
       const p = data.arrivals[active];
-      const m = choose(p.answers, active+1, [...data.arrivals.map(a=>a.missionId), p.missionId]);
+      const m = choose(p.answers, currentPosition(), [...data.arrivals.map(a=>a.missionId), p.missionId]);
       p.missionId=m.id; p.done=false; save(); reveal();
     }
     if (action === 'reset' && confirm('Start a new day? This removes all arrivals and missions from this phone.')) { data = { arrivals: [] }; save(); home(); }
   });
   document.getElementById('open-day').addEventListener('click', () => { window.dispatchEvent(new Event('drinky:day-open')); home(); });
   document.getElementById('day-back').addEventListener('click', () => { root.innerHTML=''; window.dispatchEvent(new Event('drinky:day-close')); });
+  if (guestMode) {
+    window.dispatchEvent(new Event('drinky:day-open'));
+    document.getElementById('day-back').hidden = true;
+    home();
+  }
 })();
