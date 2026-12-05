@@ -30,3 +30,5 @@ Players can skip anything and swap any sip for water. Keep challenges comfortabl
 GitHub Actions checks the JavaScript syntax and deploys the static site to GitHub Pages on pushes to `main`.
 
 The Late Arrival deck contains 454 cards. On a shared phone, cards seen by any player in the current game are excluded from new draws. If suitable cards run out, the game stops offering repeats. Older versions did not record every historical swap, so only history retained in the game can be excluded. Separate phones do not sync card history.
+
+On each draw, choose a word, a mission or a wildcard. Wildcards can be words, missions or timed challenges. Skipping lets the player choose again and only consumes a skip when the new card is drawn.

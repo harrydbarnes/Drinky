@@ -346,6 +346,7 @@
   let step = 0;
   let guestRevealed = false;
   let setupReveal = false;
+  let cardChoiceMode = null;
   let storageAvailable = true;
   let transitionTimer = null;
   let pinFlow = null;
@@ -520,7 +521,7 @@
     return candidates[candidates.length - 1];
   }
 
-  function choose(answers, position, excludeIds = [], nailedCount = 0, lastCardId = null) {
+  function choose(answers, position, excludeIds = [], nailedCount = 0, lastCardId = null, kind = 'wildcard') {
     const safeAnswers = answers || {};
     const targetTier = getEffectiveTier(position, nailedCount);
     const comfortCap = getMissionComfortCap(safeAnswers);
@@ -538,7 +539,11 @@
     const roll = Math.random();
 
     let bucket;
-    if (roll < timedShare) {
+    if (kind === 'word') {
+      bucket = filterFresh(tierWords);
+    } else if (kind === 'mission') {
+      bucket = filterFresh(tierMissions);
+    } else if (roll < timedShare) {
       bucket = filterFresh(tierTimed);
     } else if (roll < timedShare + missionBias) {
       bucket = filterFresh(tierMissions);
@@ -547,13 +552,13 @@
     }
 
     if (!bucket.length) {
-      const combined = [...tierWords, ...tierTimed, ...tierMissions];
+      const combined = kind === 'word' ? tierWords : kind === 'mission' ? tierMissions : [...tierWords, ...tierTimed, ...tierMissions];
       bucket = filterFresh(combined);
     }
     // Broaden to lower tiers before declaring the unused deck exhausted.
     if (!bucket.length) {
-      bucket = filterFresh(bank.filter(card => card.type === 'mission'
-        ? card.tier <= missionTier : card.tier <= targetTier));
+      bucket = filterFresh(bank.filter(card => (kind === 'wildcard' || card.type === kind) && (card.type === 'mission'
+        ? card.tier <= missionTier : card.tier <= targetTier)));
     }
     if (!bucket.length) return null;
 
@@ -1178,11 +1183,11 @@
     renderQuiz();
   }
 
-  function finishQuiz() {
+  function finishQuiz(kind = 'wildcard') {
     const pos = nextPosition();
     const exclude = activeIdsOtherThan(-1);
-    const card = choose(draft, pos, exclude, 0);
-    if (!card) { showNoCards(); return; }
+    const card = choose(draft, pos, exclude, 0, null, kind);
+    if (!card) { showCardChoice('first'); root.insertAdjacentHTML('beforeend', '<p class="form-message" role="status">No unused cards of that type are available. Try another.</p>'); return; }
     const current = makeCardInstance(card);
     const seenIds = current ? [current.id] : [];
     const answers = {
@@ -1211,6 +1216,53 @@
     setupReveal = true;
     save();
     showCardExplainer();
+  }
+
+  function showCardChoice(mode) {
+    cardChoiceMode = mode;
+    setBackButtonVisible(false);
+    root.innerHTML = `<div class="day-heading compact"><span class="eyebrow">${mode === 'swap' ? 'Use one skip' : 'Your next card'}</span><h1>Pick your card</h1><p>Choose a type, or leave it to chance.</p></div>
+      <div class="choice-stack">
+        <button type="button" class="card-choice" data-action="pick-card" data-kind="word"><strong>Secret word</strong><span>Work a word into conversation</span></button>
+        <button type="button" class="card-choice" data-action="pick-card" data-kind="mission"><strong>Secret mission</strong><span>A task to complete during the day</span></button>
+        <button type="button" class="card-choice" data-action="pick-card" data-kind="wildcard"><strong>Wildcard ✨</strong><span>A surprise, including timed challenges</span></button>
+      </div>
+      <button type="button" class="text-button quiz-back" data-action="cancel-choice">← Back</button>`;
+    scrollTop();
+    const heading = root.querySelector('h1');
+    if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
+  }
+
+  function selectCard(kind) {
+    if (!['word', 'mission', 'wildcard'].includes(kind)) return;
+    if (cardChoiceMode === 'first') { cardChoiceMode = null; finishQuiz(kind); return; }
+    const p = data.arrivals[active];
+    if (!p || p.invited) return home();
+    const swapping = cardChoiceMode === 'swap';
+    if (swapping && (!p.current || getSkipsUsed(p) >= skipAllowance(p))) return reveal();
+    if (!swapping && p.current) return reveal();
+    const oldId = p.current?.id || null;
+    const exclude = [...(p.seenIds || []), ...activeIdsOtherThan(active)];
+    if (oldId) exclude.push(oldId);
+    const nextCard = choose(p.answers, currentPosition(), exclude, getNailedCount(p), oldId, kind);
+    if (!nextCard) {
+      const note = document.getElementById('choice-message');
+      if (note) note.textContent = 'No unused cards of that type are available. Try another.';
+      else root.insertAdjacentHTML('beforeend', '<p id="choice-message" class="form-message" role="status">No unused cards of that type are available. Try another.</p>');
+      return;
+    }
+    const previous = { current: p.current, seenIds: [...(p.seenIds || [])], missionId: p.missionId, skipsUsed: p.skipsUsed, done: p.done, lastOutcome: p.lastOutcome };
+    p.current = makeCardInstance(nextCard);
+    p.seenIds = p.seenIds || [];
+    if (oldId && !p.seenIds.includes(oldId)) p.seenIds.push(oldId);
+    if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
+    p.missionId = p.current ? p.current.id : null;
+    if (swapping) p.skipsUsed = getSkipsUsed(p) + 1;
+    else setupReveal = false;
+    p.lastOutcome = null; p.done = false;
+    if (!save()) Object.assign(p, previous);
+    cardChoiceMode = null;
+    reveal();
   }
 
   function showNoCards() {
@@ -1668,7 +1720,7 @@
       button.classList.add('selected');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       transitionTimer = setTimeout(() => {
-        if (step === questions.length + 1) finishQuiz();
+        if (step === questions.length + 1) showCardChoice('first');
         else {
           step++;
           renderQuiz();
@@ -1765,22 +1817,13 @@
     }
 
     if (action === 'draw-next' && data.arrivals[active]) {
-      const p = data.arrivals[active];
-      if (p.current) return reveal();
-      setupReveal = false;
-      const nailed = getNailedCount(p);
-      const exclude = [...(p.seenIds || []), ...activeIdsOtherThan(active)];
-      const lastCardId = p.completed && p.completed.length ? p.completed[p.completed.length - 1].id : null;
-      const nextCard = choose(p.answers, currentPosition(), exclude, nailed, lastCardId);
-      if (!nextCard) { showNoCards(); return; }
-      p.current = makeCardInstance(nextCard);
-      p.seenIds = p.seenIds || [];
-      if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
-      p.missionId = p.current ? p.current.id : null;
-      p.lastOutcome = null;
-      p.done = false;
-      save();
-      reveal();
+      if (data.arrivals[active].current) reveal(); else showCardChoice('next');
+    }
+
+    if (action === 'pick-card') selectCard(button.dataset.kind);
+    if (action === 'cancel-choice') {
+      const mode = cardChoiceMode; cardChoiceMode = null;
+      if (mode === 'first') renderQuiz(); else reveal();
     }
 
     if (action === 'record-var' && data.arrivals[active]) {
@@ -1808,23 +1851,7 @@
     if (action === 'swap' && data.arrivals[active]) {
       const p = data.arrivals[active];
       if (!p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
-      confirmTwice(button, 'Tap again to use one skip', () => {
-        if (!p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
-        const previous = { current: p.current, seenIds: [...(p.seenIds || [])], missionId: p.missionId, skipsUsed: p.skipsUsed, done: p.done };
-        const oldId = p.current.id;
-        p.seenIds = p.seenIds || [];
-        if (!p.seenIds.includes(oldId)) p.seenIds.push(oldId);
-        const exclude = [...p.seenIds, ...activeIdsOtherThan(active)];
-        const nextCard = choose(p.answers, currentPosition(), exclude, getNailedCount(p), oldId);
-        if (!nextCard) { button.textContent = 'No unused cards available'; return; }
-        p.current = makeCardInstance(nextCard);
-        if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
-        p.missionId = p.current ? p.current.id : null;
-        p.skipsUsed = getSkipsUsed(p) + 1;
-        p.done = false;
-        if (!save()) Object.assign(p, previous);
-        reveal();
-      });
+      confirmTwice(button, 'Tap again to use one skip', () => showCardChoice('swap'));
     }
 
     if (action === 'reset') {
