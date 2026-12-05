@@ -1375,7 +1375,7 @@
 
     return `<section class="history-section" aria-label="Your cards today">
       <div class="history-head">
-        <h2>Your log today</h2>
+        <h2>Previous cards</h2>
         <span>${nailed} nailed${caught ? ` · ${caught} caught` : ''}</span>
       </div>
       <ul class="history-list">${items}</ul>
@@ -1391,8 +1391,6 @@
     const pos = currentPosition();
     const nailed = getNailedCount(p);
     const cardNumber = (p.completed ? p.completed.length : 0) + (p.current ? 1 : 0);
-    const nextTier = getEffectiveTier(pos, nailed);
-    const nextTierMeta = TIER_META[nextTier] || TIER_META[4];
     const isInitialSetup = Boolean(p.current && setupReveal);
     const hideLabel = guestMode
       ? isInitialSetup
@@ -1438,24 +1436,16 @@
           <button type="button" class="btn btn-ghost btn-lg" data-action="swap" ${getSkipsUsed(p) >= skipAllowance(p) ? 'disabled' : ''}>${getSkipsUsed(p) >= skipAllowance(p) ? 'No skips left yet' : `Skip card · ${skipAllowance(p) - getSkipsUsed(p)} left`}</button>
         </div>`;
     } else {
-      const busted = p.lastOutcome === 'caught';
-      mainBlock = `<div class="surface done-stamp ${busted ? 'caught' : ''}">
-          <span class="done-stamp-badge">${busted ? 'Busted' : 'Nailed it'}</span>
-          <div class="done-stamp-title">${busted ? 'Caught red-handed.' : 'Cleanly pulled off.'}</div>
-          <p class="done-stamp-sub">${
-            busted
-              ? `Take a sip and draw a fresh card at ${esc(nextTierMeta.short)} difficulty.`
-              : `Logged to your tally. Your next draw steps up to ${esc(nextTierMeta.label)}.`
-          }</p>
-        </div>
+      const result = p.lastOutcome === 'caught' ? 'Previous card: caught.' : p.lastOutcome === 'done' ? 'Previous card: completed.' : '';
+      mainBlock = `${result ? `<p class="day-note" role="status">${result} It has been added to your tally.</p>` : ''}
         <div class="day-actions-stack">
-          <button type="button" class="btn btn-primary btn-lg" data-action="draw-next">Draw next card →</button>
+          <button type="button" class="btn btn-primary btn-lg" data-action="draw-next">Choose your next card →</button>
           <button type="button" class="btn btn-ghost btn-lg" data-action="home">${hideLabel}</button>
         </div>`;
     }
 
     const subtitle = !p.current
-      ? 'Draw straight away or hide and pass the phone.'
+      ? 'You don’t have a new word or mission yet. Choose a card below.'
       : isInitialSetup
         ? guestMode
           ? 'Memorise it, then hide your screen. Reopen later to mark it off.'
@@ -1465,7 +1455,7 @@
     root.innerHTML = `<button type="button" class="text-button player-back" data-action="home">← ${guestMode ? 'Back' : 'Back to arrivals'}</button>
       <div class="day-heading compact">
         <span class="eyebrow">${ord(pos)} arrival · ${esc(p.name)}${p.arrivedAt ? ' · ' + esc(p.arrivedAt) : ''}</span>
-        <h1>${p.current ? 'Just for you' : 'Ready for another?'}</h1>
+        <h1>${p.current ? 'Just for you' : 'No active card'}</h1>
         <p>${subtitle}</p>
       </div>
       ${warnStorage()}
