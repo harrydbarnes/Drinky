@@ -498,6 +498,10 @@
     return { active: activeCount, done, caught, drawn: list.length, remaining: FOOTBALL_HALVES.length - list.length };
   }
 
+  function isFootballOver(now = new Date()) {
+    return now.getHours() * 60 + now.getMinutes() >= 17 * 60 + 15;
+  }
+
   function formatMinutesLeft(mins) {
     if (mins <= 0) return 'under a minute';
     if (mins === 1) return '1 min';
@@ -509,6 +513,17 @@
     const b = getFootballBonuses(player);
     const s = footballBonusSummary(player);
     const finished = s.done + s.caught;
+
+    if (minutes >= 17 * 60 + 15) {
+      return {
+        headline: 'Full time · Football bonuses closed',
+        detail:
+          s.active > 0
+            ? 'Matchday bonuses closed at 5:15pm — mark your active bonus below to finish it off.'
+            : 'Matchday football bonuses wrap up at 5:15pm. Keep going with your regular cards.',
+        compact: '',
+      };
+    }
 
     if (finished === 2) {
       return {
@@ -1004,12 +1019,21 @@
     const stats = [`<span class="arrival-skip" aria-label="${getSkipsUsed(p)} of ${skipAllowance(p)} skips used"><span aria-hidden="true">↪</span> ${getSkipsUsed(p)}/${skipAllowance(p)} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
     const b = getFootballBonuses(p);
     const s = footballBonusSummary(p);
-    if (s.done + s.caught === 2) stats.push(`<span class="arrival-stat">⚽ Bonuses ${s.done}/2</span>`);
-    else if (s.active === 2) stats.push('<span class="arrival-stat">⚽ 2 bonuses active</span>');
-    else if (b.first?.status === 'active') stats.push('<span class="arrival-stat">⚽ 1st half active</span>');
-    else if (b.second?.status === 'active') stats.push('<span class="arrival-stat">⚽ 2nd half active</span>');
-    else if (s.drawn === 1) stats.push(`<span class="arrival-stat">⚽ ${b.first ? '2nd half to draw' : '1st half to draw'}</span>`);
-    else stats.push('<span class="arrival-stat">⚽ Bonus to draw</span>');
+    if (isFootballOver()) {
+      if (s.drawn > 0) stats.push(`<span class="arrival-stat">⚽ Bonuses ${s.done}/${s.drawn}</span>`);
+    } else if (s.done + s.caught === 2) {
+      stats.push(`<span class="arrival-stat">⚽ Bonuses ${s.done}/2</span>`);
+    } else if (s.active === 2) {
+      stats.push('<span class="arrival-stat">⚽ 2 bonuses active</span>');
+    } else if (b.first?.status === 'active') {
+      stats.push('<span class="arrival-stat">⚽ 1st half active</span>');
+    } else if (b.second?.status === 'active') {
+      stats.push('<span class="arrival-stat">⚽ 2nd half active</span>');
+    } else if (s.drawn === 1) {
+      stats.push(`<span class="arrival-stat">⚽ ${b.first ? '2nd half to draw' : '1st half to draw'}</span>`);
+    } else {
+      stats.push('<span class="arrival-stat">⚽ Bonus to draw</span>');
+    }
     if (!p.current) {
       stats.push('<span>Ready to draw</span>');
     } else {
@@ -1249,19 +1273,33 @@
     const status = updateAdminStatus();
     const ordered = sortedArrivals();
     const firstTime = ordered[0]?.time;
-    root.innerHTML = `<div class="day-heading">
-        <span class="eyebrow">For the whole day</span>
-        <h1>The Late Arrival</h1>
-        <p>Pass the phone as each person arrives, or send private phone links. Nail your card to draw an even harder one.</p>
-      </div>
+    const hasArrivals = data.arrivals.length > 0;
+    const headerBlock = hasArrivals
+      ? `<div class="day-heading is-ongoing">
+          <span class="eyebrow">Game in progress</span>
+          <h1>The Late Arrival</h1>
+        </div>`
+      : `<div class="day-heading">
+          <span class="eyebrow">For the whole day</span>
+          <h1>The Late Arrival</h1>
+          <p>Pass the phone as each person arrives, or send private phone links. Nail your card to draw an even harder one.</p>
+        </div>`;
+    const actionsBlock = hasArrivals
+      ? `<div class="day-actions-row">
+          <button type="button" class="btn btn-primary" data-action="new">Next arrival →</button>
+          <button type="button" class="btn btn-ghost" data-action="invite-form">Invite phone</button>
+        </div>`
+      : `<p class="day-note">Five questions. Early birds start gentle; later arrivals get weirder secret words and timed cues.</p>
+        <div class="day-actions-stack">
+          <button type="button" class="btn btn-primary btn-lg" data-action="new">First arrival →</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-action="invite-form">Invite to their own phone</button>
+        </div>`;
+
+    root.innerHTML = `${headerBlock}
       ${warnStorage()}
       <div id="halftime-reminder" class="halftime-reminder" role="status" hidden></div>
-      <p class="day-note">Five questions. Early birds start gentle; later arrivals get weirder secret words and timed cues.</p>
-      <div class="day-actions-stack">
-        <button type="button" class="btn btn-primary btn-lg" data-action="new">${data.arrivals.length ? 'Next arrival' : 'First arrival'} →</button>
-        <button type="button" class="btn btn-ghost btn-lg" data-action="invite-form">Invite to their own phone</button>
-      </div>
-      <div class="arrivals-head"><h2>Today’s arrivals</h2><span>${data.arrivals.length}</span></div>
+      ${actionsBlock}
+      <div class="arrivals-head${hasArrivals ? ' is-ongoing' : ''}"><h2>Today’s arrivals</h2><span>${data.arrivals.length}</span></div>
       ${
         data.arrivals.length
           ? `<div class="arrivals">${ordered
@@ -1657,19 +1695,24 @@
 
     const summary = footballBonusSummary(p);
     const finishedCount = summary.done + summary.caught;
+    const footballClosed = isFootballOver();
 
     let bonusSubtitle = 'Draw one British football word per half alongside your normal card.';
-    if (finishedCount === 2) bonusSubtitle = 'Both half bonuses are complete. Pass the phone back or return to your card.';
+    if (footballClosed) {
+      bonusSubtitle = summary.active > 0
+        ? 'Football bonuses closed at 5:15pm. Mark your active bonus below.'
+        : 'Full time — football bonuses closed after 5:15pm.';
+    } else if (finishedCount === 2) bonusSubtitle = 'Both half bonuses are complete. Pass the phone back or return to your card.';
     else if (summary.active > 0) bonusSubtitle = 'Say your active bonus word before the whistle. Your normal card stays active too.';
 
     const strip = `<div class="football-half-grid" aria-label="Football bonus halves">${FOOTBALL_HALVES.map(half => {
       const meta = FOOTBALL_HALF_META[half];
       const b = bonuses[half];
-      let statusText = 'Ready to draw';
+      let statusText = footballClosed ? 'Closed' : 'Ready to draw';
       let statusClass = 'is-available';
       if (b?.status === 'done') { statusText = '✓ Nailed'; statusClass = 'is-done'; }
       else if (b?.status === 'caught') { statusText = '✕ Caught'; statusClass = 'is-caught'; }
-      else if (b?.status === 'active') { statusText = 'Active'; statusClass = 'is-active'; }
+      else if (b?.status === 'active') { statusText = footballClosed ? 'Full time' : 'Active'; statusClass = 'is-active'; }
       return `<div class="slot-chip ${statusClass}">
         <span class="slot-chip-label">${esc(meta.short)}</span>
         <span class="slot-chip-status">${statusText}</span>
@@ -1683,6 +1726,13 @@
       const meta = FOOTBALL_HALF_META[half];
       const b = bonuses[half];
       if (!b) {
+        if (footballClosed) {
+          return `<div class="surface bonus-result-card">
+            <span class="bonus-result-badge">Closed · ${esc(meta.short)}</span>
+            <div class="bonus-result-word">Full time</div>
+            <p class="bonus-result-sub">Football bonuses closed after 5:15pm.</p>
+          </div>`;
+        }
         const otherHalf = half === 'first' ? 'second' : 'first';
         const otherFinished = Boolean(bonuses[otherHalf] && bonuses[otherHalf].status !== 'active');
         const btnClass = otherFinished ? 'bonus-slot-btn is-next' : 'bonus-slot-btn';
@@ -1752,6 +1802,14 @@
   function drawFootballBonus(half) {
     const p = data.arrivals[active];
     if (!p || p.invited || !FOOTBALL_HALVES.includes(half)) return;
+    if (isFootballOver()) {
+      const msg = document.getElementById('football-message');
+      if (msg) {
+        msg.textContent = 'Football bonuses closed after 5:15pm.';
+        msg.hidden = false;
+      }
+      return;
+    }
     const bonuses = getFootballBonuses(p);
     if (bonuses[half]) return;
     const used = new Set(data.arrivals.flatMap(player => allFootballBonuses(player).map(b => b.id)));
@@ -2067,11 +2125,18 @@
 
     const bonuses = getFootballBonuses(p);
     const bonusSummary = footballBonusSummary(p);
+    const footballClosed = isFootballOver();
+    const showBonusBtn = !footballClosed || bonusSummary.drawn > 0;
     const nextDrawable =
-      bonusSummary.remaining === 1 && bonusSummary.active === 0 ? (bonuses.first ? 'second' : 'first') : null;
+      !footballClosed && bonusSummary.remaining === 1 && bonusSummary.active === 0
+        ? bonuses.first
+          ? 'second'
+          : 'first'
+        : null;
     let bonusBtnLabel = '⚽ Football bonus · 1 per half';
     let bonusBtnClass = '';
-    if (bonusSummary.done + bonusSummary.caught === 2) bonusBtnLabel = '⚽ Football bonus · 2/2 done';
+    if (footballClosed) bonusBtnLabel = bonusSummary.active > 0 ? `⚽ Football bonus · ${bonusSummary.active} to mark` : '⚽ Football bonus · full time';
+    else if (bonusSummary.done + bonusSummary.caught === 2) bonusBtnLabel = '⚽ Football bonus · 2/2 done';
     else if (bonusSummary.active > 0) bonusBtnLabel = `⚽ Football bonus · ${bonusSummary.active} active`;
     else if (nextDrawable) {
       bonusBtnLabel = `⚽ Draw ${FOOTBALL_HALF_META[nextDrawable].short} bonus →`;
@@ -2089,7 +2154,7 @@
       ${undoHtml(p)}
       <div class="extras-section">
         <div class="extras-head">Matchday extras</div>
-        <button type="button" class="btn btn-ghost btn-lg day-cancel${bonusBtnClass}" data-action="football-bonus">${bonusBtnLabel}</button>
+        ${showBonusBtn ? `<button type="button" class="btn btn-ghost btn-lg day-cancel${bonusBtnClass}" data-action="football-bonus">${bonusBtnLabel}</button>` : ''}
         <p id="card-bonus-timer" class="bonus-inline-hint" aria-live="polite" hidden></p>
         <div class="var-panel">
           <p id="player-var-status" class="day-small" role="status">${esc(varHint(p))}</p>

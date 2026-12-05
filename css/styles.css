@@ -2357,3 +2357,28 @@ input::placeholder {
   font-size: 0.78rem;
   color: var(--accent);
 }
+
+.day-heading.is-ongoing {
+  margin: 4px 0 12px;
+}
+
+.day-heading.is-ongoing h1 {
+  font-size: clamp(1.65rem, 6.8vw, 2.1rem);
+  margin: 4px 0 0;
+}
+
+.day-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.day-actions-row .btn {
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+
+.arrivals-head.is-ongoing {
+  margin: 18px 0 10px;
+}
