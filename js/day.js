@@ -1577,9 +1577,9 @@
   function openSkipConfirmModal(player) {
     closeModal();
     const rem = Math.max(0, skipAllowance(player) - getSkipsUsed(player));
-    root.insertAdjacentHTML(
+    document.body.insertAdjacentHTML(
       'beforeend',
-      `<div id="day-modal" class="day-modal-backdrop" role="presentation" data-action="close-modal">
+      `<div id="day-modal" class="day-modal-backdrop" role="presentation">
         <div class="surface day-modal" role="dialog" aria-modal="true" aria-labelledby="skip-modal-title" data-modal-dialog>
           <span class="eyebrow">Confirm skip</span>
           <h2 id="skip-modal-title" tabindex="-1">Skip this card?</h2>
@@ -1591,6 +1591,21 @@
         </div>
       </div>`
     );
+    const modal = document.getElementById('day-modal');
+    if (modal) {
+      modal.addEventListener('click', e => {
+        if (e.target === modal || e.target.closest('[data-action="close-modal"]')) {
+          closeModal();
+          return;
+        }
+        if (e.target.closest('[data-action="confirm-skip"]')) {
+          closeModal();
+          const p = data.arrivals[active];
+          if (!p || !p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
+          showCardChoice('swap');
+        }
+      });
+    }
     const title = document.getElementById('skip-modal-title');
     if (title) title.focus({ preventScroll: true });
   }
