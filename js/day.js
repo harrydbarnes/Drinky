@@ -613,17 +613,12 @@
   }
 
   function renderArrivalBadge(p) {
-    if (p.invited) return '<div class="arrival-meta"><span>Invited · own phone</span></div>';
-    const nailed = getNailedCount(p);
+    if (p.invited) return '<div class="arrival-meta"><span>Own phone · tally not synced</span></div>';
+    const completed = getNailedCount(p);
     const caught = getCaughtCount(p);
-    const parts = [];
-    if (nailed > 0) parts.push(`<span class="arrival-score">✓ ${nailed} nailed</span>`);
+    const parts = [`<span class="arrival-score">✓ ${completed} completed</span>`];
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
-    if (!nailed && !caught) {
-      parts.push(`<span>${p.current ? 'Card active' : 'Ready to draw'}</span>`);
-    } else if (!p.current) {
-      parts.push('<span>Ready to draw</span>');
-    }
+    if (!p.current) parts.push('<span>Ready to draw</span>');
     return `<div class="arrival-meta">${parts.join('')}</div>`;
   }
 
@@ -1125,7 +1120,26 @@
     guestRevealed = true;
     setupReveal = true;
     save();
-    reveal();
+    showCardExplainer();
+  }
+
+  function showCardExplainer() {
+    setBackButtonVisible(false);
+    root.innerHTML = `<div class="day-heading compact">
+        <span class="eyebrow">Before you start</span>
+        <h1>How to play</h1>
+        <p>Your cards are secret. Keep them to yourself.</p>
+      </div>
+      <div class="surface card-explainer">
+        <p><strong>Secret word</strong><br>Work it into conversation at any point today.</p>
+        <p><strong>Secret mission</strong><br>Complete it at any point today.</p>
+        <p><strong>Timed cue</strong><br>Do it at the time shown on the card.</p>
+      </div>
+      <p class="day-note">Be quick. When you complete a card, come back, mark it as nailed and draw another.</p>
+      <button type="button" class="btn btn-primary btn-lg" data-action="reveal-first">Show my first card →</button>`;
+    scrollTop();
+    const heading = root.querySelector('h1');
+    if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
   }
 
   function unlock(index) {
@@ -1545,6 +1559,7 @@
         }
       }, reduced ? 0 : 160);
     }
+    if (action === 'reveal-first' && data.arrivals[active]) reveal();
     if (action === 'view') unlock(Number(button.dataset.index));
     if (action === 'guest-reveal') {
       setupReveal = false;
