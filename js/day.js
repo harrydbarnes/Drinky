@@ -1,7 +1,18 @@
 /* The Late Arrival: shared phone by default, with optional device-local invite links. */
 (() => {
   'use strict';
+
   const KEY = 'drinky_late_arrival_v1';
+  const PROFILE_KEY = 'drinky_local_pins_v1';
+  const DEFAULT_PLAYERS = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
+
+  const TIER_META = {
+    1: { label: 'Tier 1 · Warm-Up', short: 'Warm-Up' },
+    2: { label: 'Tier 2 · Getting Tricky', short: 'Getting Tricky' },
+    3: { label: 'Tier 3 · Late Penalty', short: 'Late Penalty' },
+    4: { label: 'Tier 4 · Properly Late', short: 'Properly Late' },
+  };
+
   const questions = [
     { key: 'spice', title: 'How spicy are you feeling?', options: [['mild', 'Keeping it chilled'], ['medium', 'A little spicy'], ['hot', 'Bring it on']] },
     { key: 'adventure', title: 'How adventurous?', options: [['quiet', 'Low-key, please'], ['upforit', 'Up for a laugh'], ['bold', "iPhone settings, watch out, I'm gonna be all up in you"]] },
@@ -9,392 +20,1408 @@
     { key: 'football', title: 'Spurs or United?', options: [['spurs', 'Spurs'], ['united', 'United'], ['neither', 'Neither / no idea']] },
     { key: 'office', title: 'Your management style today?', options: [['boss', 'Motivational boss'], ['mate', 'Everyone’s best mate'], ['observer', 'Quietly observing']] },
   ];
-  // The tag matching is deliberately playful: preferences influence flavour, not personal data or scoring.
+
+  // Curated 4-tier bank grounded in pub rounds, food, football & cold-weather banter.
   const bank = [
-    [1,'word','Work the word “masterpiece” into conversation naturally.',['lucia','boss']],
-    [1,'word','Casually say the word “tactics” in conversation.',['spurs','united']],
-    [1,'word','Slip “legendary” into a sentence without drawing attention to it.',['mate']],
-    [1,'word','Use “mission” naturally in conversation.',['jason','lucia']],
-    [1,'word','Work “teamwork” into a sentence.',['boss']],
-    [1,'word','Casually mention a “plot twist”.',['observer']],
-    [1,'mission','Get someone in the group to recommend a snack.',['quiet']],
-    [1,'mission','Get someone to mention a film without asking them to name one.',['lucia','jason']],
-    [1,'mission','Find out who in the group has travelled furthest today.',['observer']],
-    [1,'mission','Get someone to describe today’s plans in three words.',['boss']],
-    [1,'mission','Get someone in the group to give something a rating out of ten.',['quiet']],
-    [1,'mission','Give a sincere compliment and carry on as if nothing happened.',['mate']],
-    [2,'word','Use the phrase “strong opening performance” about something ordinary.',['united','spurs']],
-    [2,'word','Say “that’s leadership” about a tiny decision.',['boss']],
-    [2,'word','Work “undercover operation” into a normal conversation.',['lucia','jason']],
-    [2,'word','Describe an everyday object as “a real statement piece”.',['observer']],
-    [2,'word','Slip “long-term strategy” into a chat about the day.',['boss']],
-    [2,'word','Use “unexpected transfer” about something that changes hands.',['spurs','united']],
-    [2,'mission','Get two people to agree on a name for the group chat, without explaining why.',['mate']],
-    [2,'mission','Get someone to say “absolutely” in response to a question.',['upforit']],
-    [2,'mission','Convince someone to rate the group’s current location as if it were a hotel.',['observer']],
-    [2,'mission','Get someone to offer an opinion on the best fictional getaway vehicle.',['lucia','jason']],
-    [2,'mission','Start a discussion about the most overrated crisp flavour.',['mate']],
-    [2,'mission','Get two people to independently use the same word in conversation.',['quiet']],
-    [3,'word','Deliver “we’re a team, but I’m also a team” with complete confidence.',['boss']],
-    [3,'word','Use “a landmark moment for the organisation” about an everyday event.',['boss','observer']],
-    [3,'word','Describe a group decision as “the transfer window of our lives”.',['spurs','united']],
-    [3,'word','Casually say “the getaway plan is coming together” about your next stop.',['lucia','jason']],
-    [3,'word','Describe a mundane choice as “a bold creative direction” and keep a straight face.',['boss']],
-    [3,'word','Use the phrase “the people’s champion of snacks” in conversation.',['mate']],
-    [3,'mission','Get three people to agree on a completely unnecessary group slogan.',['boss','mate']],
-    [3,'mission','Persuade two people to rate the day so far using football commentary.',['spurs','united']],
-    [3,'mission','Get someone to give a 10-second acceptance speech for an imaginary award.',['bold']],
-    [3,'mission','Start a conversation that gets two people debating the perfect fictional heist soundtrack.',['lucia','jason']],
-    [3,'mission','Get three different people to say the same harmless word during the day.',['upforit']],
-    [3,'mission','Get two people to agree on an absurd but positive job title for you.',['boss','mate']],
-    [1,'word','Casually say “good start” about a small win.',['observer']],
-    [1,'word','Use “solid choice” when someone makes an ordinary decision.',['mate']],
-    [1,'word','Work “smooth operation” into a conversation.',['jason']],
-    [1,'word','Use the word “classic” to describe a moment today.',['quiet']],
-    [1,'word','Mention a “winning combination” of two things.',['spurs','united']],
-    [1,'word','Say that something has “potential”.',['boss']],
-    [1,'word','Work “scenic route” into a conversation.',['lucia']],
-    [1,'word','Describe a snack as “dependable”.',['observer']],
-    [1,'word','Use the word “excellent” in an unexpectedly formal way.',['boss']],
-    [1,'word','Refer to someone’s choice as “inspired”.',['mate']],
-    [1,'word','Casually mention a “home advantage”.',['spurs','united']],
-    [1,'word','Use “good timing” in a sentence.',['jason']],
-    [1,'mission','Get someone to tell you their preferred breakfast.',['quiet']],
-    [1,'mission','Find out which person in the group would choose the window seat.',['observer']],
-    [1,'mission','Get a group member to name a place they would like to visit.',['lucia']],
-    [1,'mission','Find out someone’s favourite sandwich filling.',['mate']],
-    [1,'mission','Get someone to mention a song they like.',['quiet']],
-    [1,'mission','Ask someone to settle a harmless tea-versus-coffee debate.',['boss']],
-    [1,'mission','Get someone to describe the weather in an unusual way.',['observer']],
-    [1,'mission','Find out who in the group prefers an early start.',['quiet']],
-    [1,'mission','Get a group member to recommend a film without asking for a film recommendation.',['jason']],
-    [1,'mission','Find someone whose favourite season is different from yours.',['mate']],
-    [1,'mission','Get someone to identify the best seat in your current spot.',['observer']],
-    [1,'mission','Find out someone’s ideal comfort food.',['quiet']],
-    [2,'word','Describe your next stop as “the main event”.',['spurs','united']],
-    [2,'word','Use “a surprising development” when something small changes.',['observer']],
-    [2,'word','Call an ordinary choice “a masterstroke”.',['boss']],
-    [2,'word','Refer to a snack as “essential supplies”.',['lucia','jason']],
-    [2,'word','Say “there’s a real buzz about the place” completely straight-faced.',['boss']],
-    [2,'word','Work “a game of two halves” into a non-football conversation.',['spurs','united']],
-    [2,'word','Call a group decision “a community initiative”.',['mate']],
-    [2,'word','Describe a minor setback as “a tactical adjustment”.',['spurs','united']],
-    [2,'word','Use “quality control” while discussing food or drink.',['boss']],
-    [2,'word','Call your journey “an ambitious production”.',['lucia']],
-    [2,'word','Use the phrase “strong supporting cast” about the group.',['jason']],
-    [2,'word','Say “the atmosphere is building” about a quiet moment.',['observer']],
-    [2,'mission','Get someone to give a snack a dramatic new name.',['mate']],
-    [2,'mission','Get two people to agree on the best biscuit for a long journey.',['quiet']],
-    [2,'mission','Ask someone to pitch the day as a film in one sentence.',['lucia','jason']],
-    [2,'mission','Get someone to compare the current venue to a football stadium.',['spurs','united']],
-    [2,'mission','Get a group member to invent an award for something that has already happened.',['boss']],
-    [2,'mission','Get someone to propose an entrance song for the group.',['upforit']],
-    [2,'mission','Get someone to choose a completely ordinary object as the day’s mascot.',['mate']],
-    [2,'mission','Find two people with different opinions on the best film snack.',['lucia']],
-    [2,'mission','Get someone to explain a simple decision as though it were a big tactical call.',['united','spurs']],
-    [2,'mission','Get a group member to describe your journey so far in three film titles.',['jason']],
-    [2,'mission','Get someone to give the day a harmless headline.',['observer']],
-    [2,'mission','Get two people to choose the group’s official colour.',['upforit']],
-    [3,'word','Announce “we’re building something special here” about a very small achievement.',['boss']],
-    [3,'word','Describe a group snack as “the signing of the season”.',['spurs','united']],
-    [3,'word','Say “this is what cinema was invented for” about an ordinary sight.',['lucia','jason']],
-    [3,'word','Refer to the next destination as “phase two of the operation”.',['jason']],
-    [3,'word','Describe a simple plan as “ambitious, achievable and, crucially, laminated”.',['boss']],
-    [3,'word','Say “I don’t manage people, I manage moments” with a straight face.',['boss']],
-    [3,'word','Call a routine purchase “a statement of intent”.',['spurs','united']],
-    [3,'word','Say “the critics are calling it a triumph” about a mundane moment.',['lucia']],
-    [3,'word','Refer to a minor delay as “a dramatic interval”.',['observer']],
-    [3,'word','Describe the group’s seating choices as “a bold tactical formation”.',['spurs','united']],
-    [3,'word','Use “I’m not saying I’m a visionary, but I did see this coming”.',['boss']],
-    [3,'word','Describe the next stop as “the sequel nobody knew they needed”.',['lucia','jason']],
-    [3,'mission','Get three people to agree on a theme tune for the day.',['mate']],
-    [3,'mission','Get two group members to deliver competing pitches for the next snack.',['boss']],
-    [3,'mission','Get someone to narrate an ordinary event like a sports commentator.',['spurs','united']],
-    [3,'mission','Persuade two people to cast members of the group in a fictional heist film.',['lucia','jason']],
-    [3,'mission','Get three people to contribute a word each to a group motto.',['mate']],
-    [3,'mission','Get someone to introduce another willing player as if they are entering a stadium.',['spurs','united']],
-    [3,'mission','Convince the group to hold a 30-second debate on the best fictional vehicle.',['jason']],
-    [3,'mission','Get two people to make up competing slogans for the current venue.',['boss']],
-    [3,'mission','Get three group members to each give a different rating to the same snack.',['bold']],
-    [3,'mission','Get someone to deliver a short, serious review of a completely ordinary object.',['observer']],
-    [3,'mission','Persuade two people to invent an unnecessarily dramatic title for the day.',['lucia']],
-    [3,'mission','Get three people to nominate a fictional character as the group’s mascot.',['mate']],
-  ].map(([tier, type, text, tags], id) => ({ id, tier, type, text, tags }));
-  const harderWords = [
-    ['serendipitous','whimsical','peculiar','impeccable','magnificent','bewildered','mischievous','auspicious','resplendent','inquisitive','fanciful','unorthodox','meticulous','spectacular','inconspicuous','eccentric','illustrious','surreptitious'],
-    ['fortuitous','obstinate','conspicuous','onerous','cumbersome','pecuniary','exuberant','quintessential','perplexing','substantial','unprecedented','effervescent','outlandish','extravagant','elaborate','infamous','spontaneous','charismatic'],
-    ['ubiquitous','inexplicable','unfathomable','flabbergasted','discombobulated','ostentatious','incongruous','indisputable','superfluous','insurmountable','indispensable','exasperating','unsubstantiated','obfuscate','indubitably','magnanimous','unequivocal','persnickety']
+    // ── TIER 1: WARM-UP WORDS ──
+    { id: 'w1_shenanigans', tier: 1, type: 'word', display: 'shenanigans', text: 'Work “shenanigans” naturally into conversation.', tags: ['mate', 'mild'] },
+    { id: 'w1_sabotage', tier: 1, type: 'word', display: 'sabotage', text: 'Casually say “sabotage” about something minor.', tags: ['lucia', 'jason'] },
+    { id: 'w1_plot_twist', tier: 1, type: 'word', display: 'plot twist', phrase: true, text: 'Casually mention a “plot twist” in conversation.', tags: ['observer'] },
+    { id: 'w1_bamboozle', tier: 1, type: 'word', display: 'bamboozle', text: 'Slip “bamboozle” into a sentence without drawing attention to it.', tags: ['mate', 'quiet'] },
+    { id: 'w1_kerfuffle', tier: 1, type: 'word', display: 'kerfuffle', text: 'Describe a small delay or bar queue as a “kerfuffle”.', tags: ['observer', 'mild'] },
+    { id: 'w1_maverick', tier: 1, type: 'word', display: 'maverick', text: 'Call someone’s drink or food order a “maverick” choice.', tags: ['boss', 'spurs'] },
+    { id: 'w1_alibi', tier: 1, type: 'word', display: 'alibi', text: 'Work the word “alibi” into a normal chat.', tags: ['lucia', 'jason'] },
+    { id: 'w1_velcro', tier: 1, type: 'word', display: 'velcro', text: 'Slip “velcro” into conversation without anyone blinking.', tags: ['quiet'] },
+    { id: 'w1_boomerang', tier: 1, type: 'word', display: 'boomerang', text: 'Use “boomerang” casually in conversation.', tags: ['mate'] },
+    { id: 'w1_conspiracy', tier: 1, type: 'word', display: 'conspiracy', text: 'Mention a “conspiracy” about the food, weather, or football.', tags: ['united', 'spurs'] },
+    { id: 'w1_decoy', tier: 1, type: 'word', display: 'decoy', text: 'Work the word “decoy” naturally into conversation.', tags: ['jason', 'lucia'] },
+    { id: 'w1_masterstroke', tier: 1, type: 'word', display: 'masterstroke', text: 'Call an ordinary pub decision a “masterstroke”.', tags: ['boss', 'spurs', 'united'] },
+    { id: 'w1_bedlam', tier: 1, type: 'word', display: 'bedlam', text: 'Describe a mild rush at the bar or a messy table as “bedlam”.', tags: ['united', 'mate'] },
+    { id: 'w1_palaver', tier: 1, type: 'word', display: 'palaver', text: 'Casually call getting everyone sorted a “palaver”.', tags: ['observer', 'quiet'] },
+    { id: 'w1_skedaddle', tier: 1, type: 'word', display: 'skedaddle', text: 'Slip “skedaddle” into a sentence about leaving or moving spots.', tags: ['mate', 'mild'] },
+    { id: 'w1_blunder', tier: 1, type: 'word', display: 'blunder', text: 'Use the word “blunder” about food, drinks, or the match.', tags: ['spurs', 'united', 'boss'] },
+
+    // ── TIER 1: WARM-UP MISSIONS ──
+    { id: 'm1_coat_debate', tier: 1, type: 'mission', text: 'Get someone at the table to debate keeping their coat on indoors versus taking it off.', tags: ['quiet', 'observer'] },
+    { id: 'm1_food_rec', tier: 1, type: 'mission', text: 'Get someone to recommend what to order to eat without asking what they’re having.', tags: ['mate', 'mild'] },
+    { id: 'm1_cold_journey', tier: 1, type: 'mission', text: 'Find out who had the coldest or grimest journey getting here today.', tags: ['observer', 'quiet'] },
+    { id: 'm1_tripadvisor', tier: 1, type: 'mission', text: 'Get someone to rate this pub or spot out of ten as if leaving a TripAdvisor review.', tags: ['boss', 'observer'] },
+    { id: 'm1_score_check', tier: 1, type: 'mission', text: 'Get someone to check or bring up a football score without mentioning football first.', tags: ['spurs', 'united'] },
+    { id: 'm1_film_drop', tier: 1, type: 'mission', text: 'Get someone to name a film or series they’ve watched recently without asking for recommendations.', tags: ['lucia', 'jason'] },
+    { id: 'm1_condiment', tier: 1, type: 'mission', text: 'Get someone to settle a harmless pub-food debate (chips vs wedges, mayo vs ketchup, pint vs bottle).', tags: ['mate', 'quiet'] },
+    { id: 'm1_coat_compliment', tier: 1, type: 'mission', text: 'Give someone a dead-sincere compliment on their coat or pint, then carry on like nothing happened.', tags: ['mate', 'mild'] },
+    { id: 'm1_three_words', tier: 1, type: 'mission', text: 'Get someone to sum up how today’s going in exactly three words.', tags: ['boss', 'quiet'] },
+    { id: 'm1_gta_survive', tier: 1, type: 'mission', text: 'Find out who at the table thinks they’d last longest in a GTA lobby.', tags: ['lucia', 'jason'] },
+    { id: 'm1_crisp_opinion', tier: 1, type: 'mission', text: 'Get someone to defend an unpopular pub-snack or crisp flavour.', tags: ['mate', 'upforit'] },
+    { id: 'm1_warmth_test', tier: 1, type: 'mission', text: 'Get two people to agree on whether this place passes the warmth test.', tags: ['observer', 'quiet'] },
+
+    // ── TIER 2: GETTING TRICKY WORDS & PHRASES ──
+    { id: 'w2_pelican', tier: 2, type: 'word', display: 'pelican', text: 'Work the word “pelican” naturally into conversation.', tags: ['mate', 'upforit'] },
+    { id: 'w2_cul_de_sac', tier: 2, type: 'word', display: 'cul-de-sac', text: 'Slip “cul-de-sac” into chat without drawing attention to it.', tags: ['observer', 'quiet'] },
+    { id: 'w2_skulduggery', tier: 2, type: 'word', display: 'skulduggery', text: 'Accuse a mate, a referee, or the bar queue of “skulduggery”.', tags: ['spurs', 'united', 'lucia'] },
+    { id: 'w2_codswallop', tier: 2, type: 'word', display: 'codswallop', text: 'Dismiss an opinion at the table as complete “codswallop”.', tags: ['boss', 'mate'] },
+    { id: 'w2_catapult', tier: 2, type: 'word', display: 'catapult', text: 'Work “catapult” naturally into conversation.', tags: ['jason', 'upforit'] },
+    { id: 'w2_flabbergasted', tier: 2, type: 'word', display: 'flabbergasted', text: 'Say you’re “flabbergasted” about something completely ordinary.', tags: ['observer', 'mate'] },
+    { id: 'w2_quicksand', tier: 2, type: 'word', display: 'quicksand', text: 'Slip “quicksand” into a normal conversation.', tags: ['lucia', 'jason'] },
+    { id: 'w2_hullabaloo', tier: 2, type: 'word', display: 'hullabaloo', text: 'Refer to noise, celebrating fans, or ordering rounds as a “hullabaloo”.', tags: ['spurs', 'united'] },
+    { id: 'w2_somersault', tier: 2, type: 'word', display: 'somersault', text: 'Work “somersault” naturally into conversation.', tags: ['upforit'] },
+    { id: 'w2_labyrinth', tier: 2, type: 'word', display: 'labyrinth', text: 'Call the walk to the toilets, the menu, or the route here a “labyrinth”.', tags: ['observer', 'quiet'] },
+    { id: 'w2_camouflage', tier: 2, type: 'word', display: 'camouflage', text: 'Slip “camouflage” into conversation without anyone noticing.', tags: ['jason', 'lucia'] },
+    { id: 'w2_brouhaha', tier: 2, type: 'word', display: 'brouhaha', text: 'Describe a minor disagreement as a “brouhaha”.', tags: ['boss', 'spurs'] },
+    { id: 'w2_mirage', tier: 2, type: 'word', display: 'mirage', text: 'Use “mirage” in a sentence about a pint, the food arriving, or a goal.', tags: ['united', 'mate'] },
+    { id: 'w2_poppycock', tier: 2, type: 'word', display: 'poppycock', text: 'Casually call someone’s football or food take “poppycock”.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'w2_tomfoolery', tier: 2, type: 'word', display: 'tomfoolery', text: 'Work “tomfoolery” naturally into conversation.', tags: ['mate', 'upforit'] },
+    { id: 'w2_ricochet', tier: 2, type: 'word', display: 'ricochet', text: 'Slip “ricochet” into a sentence cleanly.', tags: ['jason', 'spurs', 'united'] },
+    { id: 'p2_park_the_bus', tier: 2, type: 'word', display: 'park the bus', phrase: true, text: 'Use “park the bus” about something completely non-football (a booth, food order, or bar queue).', tags: ['spurs', 'united'] },
+    { id: 'p2_two_halves', tier: 2, type: 'word', display: 'a game of two halves', phrase: true, text: 'Drop “a game of two halves” into a chat about food, the weather, or the walk over.', tags: ['spurs', 'united'] },
+    { id: 'p2_long_term', tier: 2, type: 'word', display: 'long-term strategy', phrase: true, text: 'Describe a tiny pub choice (like ordering another bowl of chips) as “long-term strategy”.', tags: ['boss', 'observer'] },
+    { id: 'p2_getaway', tier: 2, type: 'word', display: 'getaway vehicle', phrase: true, text: 'Refer to someone’s lift, train, or Uber home as the “getaway vehicle”.', tags: ['lucia', 'jason'] },
+
+    // ── TIER 2: GETTING TRICKY MISSIONS ──
+    { id: 'm2_cold_hands_food', tier: 2, type: 'mission', text: 'Start a serious debate on the worst possible food to eat outdoors when your hands are freezing.', tags: ['mate', 'quiet'] },
+    { id: 'm2_heating_inspector', tier: 2, type: 'mission', text: 'Convince someone to inspect and rate the pub’s heating like a health-and-safety officer.', tags: ['boss', 'observer'] },
+    { id: 'm2_blame_var', tier: 2, type: 'mission', text: 'Get someone to blame either the cold weather or VAR for a totally unrelated minor inconvenience.', tags: ['spurs', 'united'] },
+    { id: 'm2_spurs_united_take', tier: 2, type: 'mission', text: 'Get someone to deliver a brutally honest hot take on Spurs or United right now.', tags: ['spurs', 'united'] },
+    { id: 'm2_chips_meal', tier: 2, type: 'mission', text: 'Get two people to disagree on whether a shared bowl of chips counts as a proper meal.', tags: ['mate', 'upforit'] },
+    { id: 'm2_boardroom_round', tier: 2, type: 'mission', text: 'Get someone to treat the next round of drinks like a high-stakes boardroom signing.', tags: ['boss', 'medium'] },
+    { id: 'm2_table_mascot', tier: 2, type: 'mission', text: 'Persuade someone to nominate a menu item, pint glass, or radiator as today’s unofficial mascot.', tags: ['upforit', 'mate'] },
+    { id: 'm2_vice_city', tier: 2, type: 'mission', text: 'Get someone to pitch today’s next move as if it’s a GTA mission briefing.', tags: ['lucia', 'jason'] },
+    { id: 'm2_best_seat', tier: 2, type: 'mission', text: 'Get two people to agree on the exact best seat in the place for warmth and screen view.', tags: ['observer', 'quiet'] },
+    { id: 'm2_snack_rename', tier: 2, type: 'mission', text: 'Get someone to give whatever food is on the table a dramatic new name.', tags: ['upforit', 'mate'] },
+    { id: 'm2_echo_word', tier: 2, type: 'mission', text: 'Get two people to independently say the exact same unusual word within two minutes.', tags: ['quiet', 'observer'] },
+    { id: 'm2_say_absolutely', tier: 2, type: 'mission', text: 'Get someone to reply “absolutely” to a completely trivial question.', tags: ['upforit', 'boss'] },
+
+    // ── TIER 3: LATE PENALTY WORDS & PHRASES ──
+    { id: 'w3_trebuchet', tier: 3, type: 'word', display: 'trebuchet', text: 'Work “trebuchet” into pub chat with complete composure.', tags: ['bold', 'hot'] },
+    { id: 'w3_taxidermy', tier: 3, type: 'word', display: 'taxidermy', text: 'Slip “taxidermy” naturally into conversation without breaking stride.', tags: ['observer', 'upforit'] },
+    { id: 'w3_platypus', tier: 3, type: 'word', display: 'platypus', text: 'Drop “platypus” into conversation like it happens every Saturday.', tags: ['mate', 'upforit'] },
+    { id: 'w3_ventriloquist', tier: 3, type: 'word', display: 'ventriloquist', text: 'Use “ventriloquist” in a normal sentence at the table.', tags: ['bold', 'mate'] },
+    { id: 'w3_gargoyle', tier: 3, type: 'word', display: 'gargoyle', text: 'Work “gargoyle” into chat about the weather, a building, or a mate.', tags: ['observer', 'lucia'] },
+    { id: 'w3_chinchilla', tier: 3, type: 'word', display: 'chinchilla', text: 'Casually bring up a “chinchilla” without anyone suspecting a thing.', tags: ['mate', 'quiet'] },
+    { id: 'w3_kaleidoscope', tier: 3, type: 'word', display: 'kaleidoscope', text: 'Use “kaleidoscope” in a sentence about drinks, lights, or football.', tags: ['observer', 'bold'] },
+    { id: 'w3_discombobulated', tier: 3, type: 'word', display: 'discombobulated', text: 'Say you’re “discombobulated” by the cold, the menu, or the score.', tags: ['spurs', 'united', 'mate'] },
+    { id: 'w3_gobbledygook', tier: 3, type: 'word', display: 'gobbledygook', text: 'Call a menu description, punditry, or excuse pure “gobbledygook”.', tags: ['boss', 'spurs', 'united'] },
+    { id: 'w3_balaclava', tier: 3, type: 'word', display: 'balaclava', text: 'Mention needing a “balaclava” because of the cold without blowing cover.', tags: ['jason', 'lucia', 'upforit'] },
+    { id: 'w3_pumpernickel', tier: 3, type: 'word', display: 'pumpernickel', text: 'Work “pumpernickel” into a conversation about food.', tags: ['mate', 'quiet'] },
+    { id: 'w3_persnickety', tier: 3, type: 'word', display: 'persnickety', text: 'Call someone’s order or VAR decision “persnickety”.', tags: ['boss', 'observer'] },
+    { id: 'w3_trampoline', tier: 3, type: 'word', display: 'trampoline', text: 'Slip “trampoline” into chat without anybody asking why.', tags: ['upforit', 'jason'] },
+    { id: 'w3_ballyhoo', tier: 3, type: 'word', display: 'ballyhoo', text: 'Refer to the build-up or atmosphere as a lot of “ballyhoo”.', tags: ['spurs', 'united'] },
+    { id: 'w3_accordion', tier: 3, type: 'word', display: 'accordion', text: 'Work the word “accordion” naturally into conversation.', tags: ['observer', 'mate'] },
+    { id: 'w3_chandelier', tier: 3, type: 'word', display: 'chandelier', text: 'Drop “chandelier” into conversation in a completely ordinary pub.', tags: ['boss', 'lucia'] },
+    { id: 'p3_transfer_window', tier: 3, type: 'word', display: 'the transfer window of our lives', phrase: true, text: 'Describe a group decision today as “the transfer window of our lives”.', tags: ['spurs', 'united'] },
+    { id: 'p3_laminated', tier: 3, type: 'word', display: 'ambitious, achievable, and crucially, laminated', phrase: true, text: 'Describe a simple plan with a straight face as “ambitious, achievable, and crucially, laminated”.', tags: ['boss'] },
+    { id: 'p3_manage_moments', tier: 3, type: 'word', display: 'I don’t manage people, I manage moments', phrase: true, text: 'Deliver “I don’t manage people, I manage moments” completely deadpan.', tags: ['boss', 'observer'] },
+    { id: 'p3_getaway_plan', tier: 3, type: 'word', display: 'the getaway plan is coming together', phrase: true, text: 'Say “the getaway plan is coming together” about your next drink, table move, or food order.', tags: ['lucia', 'jason'] },
+
+    // ── TIER 3: LATE PENALTY TIMED CUES ──
+    { id: 't3_is_that_time', tier: 3, type: 'timed', timed: true, display: '“Is that the time?”', phrase: true, text: 'As close to {TIME} as possible, glance at your phone or watch and say “Is that the time?” with mild alarm.', tags: ['observer', 'quiet', 'mild'] },
+    { id: 't3_balaclava_cold', tier: 3, type: 'timed', timed: true, display: 'balaclava', text: 'Around {TIME}, complain that it’s cold enough outside to warrant a balaclava.', tags: ['upforit', 'medium', 'jason'] },
+    { id: 't3_winter_fixture', tier: 3, type: 'timed', timed: true, display: '“Proper winter fixture”', phrase: true, text: 'Within a minute or two of {TIME}, describe today’s conditions as a “proper winter fixture”.', tags: ['spurs', 'united'] },
+    { id: 't3_pelican_hour', tier: 3, type: 'timed', timed: true, display: 'pelican', text: 'Work “pelican” into the conversation as close to {TIME} as you can.', tags: ['mate', 'upforit'] },
+    { id: 't3_thermostat', tier: 3, type: 'timed', timed: true, display: '“Check the thermostat”', phrase: true, text: 'Around {TIME}, calmly announce that somebody needs to check the thermostat.', tags: ['boss', 'observer'] },
+    { id: 't3_right_on_schedule', tier: 3, type: 'timed', timed: true, display: '“Right on schedule”', phrase: true, text: 'Check the clock around {TIME}, give one slow nod, and say “Right on schedule” about whatever’s happening.', tags: ['lucia', 'jason'] },
+    { id: 't3_trebuchet_time', tier: 3, type: 'timed', timed: true, display: 'trebuchet', text: 'Drop the word “trebuchet” into the chat as close to {TIME} as possible.', tags: ['bold', 'hot'] },
+    { id: 't3_second_half', tier: 3, type: 'timed', timed: true, display: '“To the second half”', phrase: true, text: 'At {TIME}, raise your glass quietly and say “To the second half” before taking a sip.', tags: ['spurs', 'united', 'mate'] },
+
+    // ── TIER 3: LATE PENALTY MISSIONS ──
+    { id: 'm3_pundit_food', tier: 3, type: 'mission', text: 'Get someone to give a 10-second Sky Sports halftime analysis of the food or pub so far.', tags: ['spurs', 'united', 'upforit'] },
+    { id: 'm3_coat_rankings', tier: 3, type: 'mission', text: 'Start a dead-serious ranking of everyone’s coats or winter layers at the table.', tags: ['observer', 'mate'] },
+    { id: 'm3_chip_critic', tier: 3, type: 'mission', text: 'Get someone to deliver an overly serious food-critic review of a single chip or crisp.', tags: ['observer', 'boss'] },
+    { id: 'm3_bar_commentary', tier: 3, type: 'mission', text: 'Persuade someone to narrate a mate walking back from the bar or toilets like live commentary.', tags: ['spurs', 'united', 'bold'] },
+    { id: 'm3_pub_heist', tier: 3, type: 'mission', text: 'Get two people to cast everyone at the table in a heist film set inside this exact pub.', tags: ['lucia', 'jason', 'upforit'] },
+    { id: 'm3_group_slogan', tier: 3, type: 'mission', text: 'Get three people to agree on a completely unnecessary slogan for tonight.', tags: ['boss', 'mate', 'upforit'] },
+    { id: 'm3_award_speech', tier: 3, type: 'mission', text: 'Get someone to give a 10-second acceptance speech for an imaginary Pub Regular Award.', tags: ['bold', 'boss'] },
+    { id: 'm3_winter_meal', tier: 3, type: 'mission', text: 'Get two people to properly debate the greatest cold-weather pub meal of all time.', tags: ['mate', 'quiet'] },
+    { id: 'm3_tactical_order', tier: 3, type: 'mission', text: 'Get someone to explain an ordinary bar-order decision as if it were a tactical formation change.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'm3_job_title', tier: 3, type: 'mission', text: 'Get two people to agree on an absurd but flattering job title for you.', tags: ['boss', 'mate', 'bold'] },
+
+    // ── TIER 4: PROPERLY LATE (BOSS TIER) SINGLE WORDS ──
+    { id: 'w4_haberdashery', tier: 4, type: 'word', display: 'haberdashery', gloss: 'A shop selling buttons, ribbons, and sewing gear.', text: 'Slip “haberdashery” cleanly into a pub conversation.', tags: ['observer', 'bold'] },
+    { id: 'w4_dirigible', tier: 4, type: 'word', display: 'dirigible', gloss: 'A steerable airship or blimp.', text: 'Work “dirigible” naturally into chat without getting clocked.', tags: ['lucia', 'jason'] },
+    { id: 'w4_defenestrate', tier: 4, type: 'word', display: 'defenestrate', gloss: 'To throw someone or something out of a window.', text: 'Drop “defenestrate” into conversation about food, football, or a mate.', tags: ['spurs', 'united', 'bold'] },
+    { id: 'w4_onomatopoeia', tier: 4, type: 'word', display: 'onomatopoeia', gloss: 'A word that sounds like the noise it makes, like bang or fizz.', text: 'Use “onomatopoeia” naturally without anyone pulling a face.', tags: ['boss', 'observer'] },
+    { id: 'w4_centrifuge', tier: 4, type: 'word', display: 'centrifuge', gloss: 'A spinning machine that separates liquids at high speed.', text: 'Mention a “centrifuge” in the middle of pub chat.', tags: ['hot', 'bold'] },
+    { id: 'w4_hippopotamus', tier: 4, type: 'word', display: 'hippopotamus', text: 'Say “hippopotamus” casually in a real sentence and keep moving.', tags: ['mate', 'upforit'] },
+    { id: 'w4_guillotine', tier: 4, type: 'word', display: 'guillotine', text: 'Work “guillotine” into chat about a match, bill, or cold breeze.', tags: ['spurs', 'united', 'jason'] },
+    { id: 'w4_sesquipedalian', tier: 4, type: 'word', display: 'sesquipedalian', gloss: 'Given to using ridiculously long words.', text: 'Pull off “sesquipedalian” with complete confidence.', tags: ['boss', 'hot'] },
+
+    // ── TIER 4: TWO-WORD COMBOS ──
+    { id: 'c4_pelican_alibi', tier: 4, type: 'word', combo: ['pelican', 'alibi'], display: 'pelican + alibi', text: 'Slip BOTH “pelican” and “alibi” into the same conversation without getting caught.', tags: ['lucia', 'jason'] },
+    { id: 'c4_trebuchet_gravy', tier: 4, type: 'word', combo: ['trebuchet', 'gravy'], display: 'trebuchet + gravy', text: 'Smuggle BOTH “trebuchet” and “gravy” into the same chat with a straight face.', tags: ['mate', 'bold'] },
+    { id: 'c4_taxidermy_relegation', tier: 4, type: 'word', combo: ['taxidermy', 'relegation'], display: 'taxidermy + relegation', text: 'Land BOTH “taxidermy” and “relegation” in the same conversation.', tags: ['spurs', 'united'] },
+    { id: 'c4_platypus_thermostat', tier: 4, type: 'word', combo: ['platypus', 'thermostat'], display: 'platypus + thermostat', text: 'Work BOTH “platypus” and “thermostat” into the same pub chat.', tags: ['observer', 'upforit'] },
+    { id: 'c4_gargoyle_laminated', tier: 4, type: 'word', combo: ['gargoyle', 'laminated'], display: 'gargoyle + laminated', text: 'Slip BOTH “gargoyle” and “laminated” into one conversation.', tags: ['boss'] },
+    { id: 'c4_chinchilla_offside', tier: 4, type: 'word', combo: ['chinchilla', 'offside'], display: 'chinchilla + offside', text: 'Drop BOTH “chinchilla” and “offside” into the same football or pub chat.', tags: ['spurs', 'united', 'mate'] },
+
+    // ── TIER 4: SAY-IT-TWICE CHALLENGES ──
+    { id: 'x4_ventriloquist', tier: 4, type: 'word', twice: true, display: 'ventriloquist', text: 'Say “ventriloquist” TWICE in separate sentences without anyone calling it out.', tags: ['bold', 'hot'] },
+    { id: 'x4_balaclava', tier: 4, type: 'word', twice: true, display: 'balaclava', text: 'Work “balaclava” into conversation TWICE naturally—blame the cold if needed.', tags: ['jason', 'lucia', 'upforit'] },
+    { id: 'x4_kaleidoscope', tier: 4, type: 'word', twice: true, display: 'kaleidoscope', text: 'Say “kaleidoscope” TWICE in two different chats without raising suspicion.', tags: ['observer', 'bold'] },
+    { id: 'x4_pumpernickel', tier: 4, type: 'word', twice: true, display: 'pumpernickel', text: 'Drop “pumpernickel” TWICE into food or bar chat without getting clocked.', tags: ['mate', 'quiet'] },
+    { id: 'x4_discombobulated', tier: 4, type: 'word', twice: true, display: 'discombobulated', text: 'Use “discombobulated” TWICE with complete sincerity.', tags: ['boss', 'spurs', 'united'] },
+
+    // ── TIER 4: BOSS TIMED CUES ──
+    { id: 't4_way_behind', tier: 4, type: 'timed', timed: true, display: '“Is that the time? We’re way behind”', phrase: true, text: 'As close to {TIME} as possible, check your phone and say “Is that the time? We’re way behind”—then refuse to say behind on what.', tags: ['lucia', 'jason', 'bold'] },
+    { id: 't4_taxidermy_time', tier: 4, type: 'timed', timed: true, display: 'taxidermy', text: 'As close to {TIME} as possible, drop “taxidermy” into whatever the table is talking about.', tags: ['observer', 'hot'] },
+    { id: 't4_brought_gloves', tier: 4, type: 'timed', timed: true, display: '“Honestly, should’ve brought gloves”', phrase: true, text: 'Within two minutes of {TIME}, sigh and say “Honestly, should’ve brought gloves”—even if you’re indoors by a radiator.', tags: ['mate', 'upforit'] },
+    { id: 't4_platypus_time', tier: 4, type: 'timed', timed: true, display: 'platypus', text: 'As close to {TIME} as possible, slip “platypus” into the chat cleanly.', tags: ['upforit', 'hot'] },
+    { id: 't4_full_time_whistle', tier: 4, type: 'timed', timed: true, display: '“Full-time whistle’s coming”', phrase: true, text: 'Around {TIME}, say “Careful now, full-time whistle’s coming” about food, drinks, or someone’s story.', tags: ['spurs', 'united', 'boss'] },
+    { id: 't4_phase_two', tier: 4, type: 'timed', timed: true, display: '“Alright, phase two”', phrase: true, text: 'Around {TIME}, tap the table once and calmly say “Alright, phase two”.', tags: ['boss', 'lucia', 'jason'] },
+
+    // ── TIER 4: BOSS PUB MISSIONS ──
+    { id: 'm4_rainy_night', tier: 4, type: 'mission', text: 'Plant a bold matchday take (e.g. cold rainy nights separate real ballers) and get two mates to genuinely argue about it.', tags: ['spurs', 'united', 'bold'] },
+    { id: 'm4_look_clock_tv', tier: 4, type: 'mission', text: 'Without pointing or explaining why, get at least three people at the table to look at the TV screen or wall clock together.', tags: ['observer', 'upforit'] },
+    { id: 'm4_transfer_round', tier: 4, type: 'mission', text: 'Convince two mates to deliver competing 15-second transfer-deadline pitches for why someone else should get the next round.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'm4_thirty_point', tier: 4, type: 'mission', text: 'Get the table to score the pub’s pints, food, and heating out of 10 each, then insist on totalling a 30-point aggregate.', tags: ['boss', 'observer'] },
+    { id: 'm4_food_escape', tier: 4, type: 'mission', text: 'Get two people to solemnly agree on your getaway plan if the food takes another twenty minutes.', tags: ['lucia', 'jason', 'bold'] },
+    { id: 'm4_cold_mime', tier: 4, type: 'mission', text: 'Persuade someone to stand up and demonstrate just how cold it actually is outside in pure mime.', tags: ['bold', 'hot'] },
   ];
-  harderWords.forEach((words, index) => words.forEach(word => {
-    bank.push({ id: bank.length, tier: index + 1, type: 'word', text: `Work the word “${word}” naturally into conversation.`, tags: [] });
-  }));
+
+  const bankMap = new Map(bank.map(card => [card.id, card]));
+
+  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const normaliseTimeValue = value => {
+    const str = typeof value === 'string' ? value.trim() : '';
+    return TIME_RE.test(str) ? str : null;
+  };
+  const nowTimeValue = () => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  };
+  function formatDelayFromFirst(arrivedAt, firstArrivedAt) {
+    const current = normaliseTimeValue(arrivedAt);
+    const first = normaliseTimeValue(firstArrivedAt);
+    if (!current || !first) return '';
+    const [ch, cm] = current.split(':').map(Number);
+    const [fh, fm] = first.split(':').map(Number);
+    let diff = ch * 60 + cm - (fh * 60 + fm);
+    if (diff < -720) diff += 1440; // Handle late evening into post-midnight arrival.
+    if (diff <= 0) return '';
+    if (diff < 60) return `+${diff}m`;
+    const hours = Math.floor(diff / 60);
+    const mins = diff % 60;
+    return mins ? `+${hours}h ${mins}m` : `+${hours}h`;
+  }
+
   const root = document.getElementById('day-app');
-  const DEFAULT_PLAYERS = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
-  const PROFILE_KEY = 'drinky_local_pins_v1';
+  const backLink = document.getElementById('day-back');
   const params = new URLSearchParams(window.location.search);
   const inviteToken = params.get('invite');
   const invitePlace = Number(params.get('arrival'));
-  const guestMode = /^[a-f0-9]{32}$/.test(inviteToken || '') && Number.isSafeInteger(invitePlace) && invitePlace > 0 && invitePlace <= 10000;
+  const inviteNameParam = (params.get('name') || '').trim().slice(0, 20);
+  const inviteTimeParam = normaliseTimeValue(params.get('time'));
+  const guestMode =
+    /^[a-f0-9]{32}$/.test(inviteToken || '') &&
+    Number.isSafeInteger(invitePlace) &&
+    invitePlace > 0 &&
+    invitePlace <= 10000;
   const storageKey = guestMode ? KEY + '_invite_' + inviteToken : KEY;
+
   let data = { arrivals: [] };
   let profiles = { players: {}, admin: null, adminAccesses: [] };
-  let active = null, draft = {}, step = 0, storageAvailable = true, transitionTimer = null;
+  let active = null;
+  let draft = {};
+  let step = 0;
+  let guestRevealed = false;
+  let storageAvailable = true;
+  let transitionTimer = null;
+  const confirmTimers = new WeakMap();
+
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && Array.isArray(saved.arrivals)) data = saved;
     const savedProfiles = JSON.parse(localStorage.getItem(PROFILE_KEY));
     if (savedProfiles && typeof savedProfiles === 'object') {
-      profiles.players = savedProfiles.players && typeof savedProfiles.players === 'object' ? savedProfiles.players : {};
+      profiles.players =
+        savedProfiles.players && typeof savedProfiles.players === 'object' ? savedProfiles.players : {};
       profiles.admin = typeof savedProfiles.admin === 'string' ? savedProfiles.admin : null;
       profiles.adminAccesses = Array.isArray(savedProfiles.adminAccesses) ? savedProfiles.adminAccesses : [];
     }
-  } catch (_) { storageAvailable = false; }
-  function persist(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-    catch (_) { storageAvailable = false; return false; }
+  } catch (_) {
+    storageAvailable = false;
   }
+
+  function persist(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_) {
+      storageAvailable = false;
+      return false;
+    }
+  }
+
   const save = () => persist(storageKey, data);
   const saveProfiles = () => persist(PROFILE_KEY, profiles);
-  const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc = value =>
+    String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const keyFor = name => 'player:' + name.trim().toLocaleLowerCase();
-  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n % 10] || 'th'));
-  const nextPosition = () => guestMode ? invitePlace : data.arrivals.length + 1;
-  const currentPosition = () => guestMode ? invitePlace : active + 1;
-  const scrollTop = () => { document.getElementById('screen-day').scrollTop = 0; };
-  const warnStorage = () => storageAvailable ? '' : '<p class="form-message" role="status">This browser can’t save the game. Keep this page open.</p>';
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+  const nextPosition = () => (guestMode ? invitePlace : data.arrivals.length + 1);
+  const currentPosition = () => (guestMode ? invitePlace : active + 1);
+
+  function setBackButtonVisible(visible) {
+    if (backLink) backLink.hidden = !visible;
+  }
+
+  function scrollTop() {
+    window.scrollTo(0, 0);
+    const screen = document.getElementById('screen-day');
+    if (screen) screen.scrollTop = 0;
+  }
+
+  const warnStorage = () =>
+    storageAvailable
+      ? ''
+      : '<p class="form-message" role="status">This browser can’t save the game. Keep this page open.</p>';
+
+  function generateTargetTime(nowMs = Date.now()) {
+    const offset = 12 + Math.floor(Math.random() * 23); // 12..34 minutes ahead
+    const target = new Date(nowMs + offset * 60000);
+    if (target.getMinutes() % 5 === 0) {
+      target.setMinutes(target.getMinutes() + (Math.random() < 0.5 ? 1 : 2));
+    }
+    const h24 = target.getHours();
+    const h12 = h24 % 12 || 12;
+    const mm = String(target.getMinutes()).padStart(2, '0');
+    return { targetTime: `${h12}:${mm}`, targetTs: target.getTime() };
+  }
+
+  function formatCardText(text, targetTime) {
+    return String(text).replace(/\{TIME\}/g, targetTime || 'an odd minute');
+  }
+
+  function cardTitle(card, targetTime) {
+    if (!card) return 'Secret mission';
+    if (card.combo) return card.combo.join(' + ');
+    if (card.twice) return `${card.display} (×2)`;
+    if (card.timed) {
+      const label = card.display || 'Timed cue';
+      return targetTime ? `${label} · ${targetTime}` : label;
+    }
+    return card.display || formatCardText(card.text, targetTime);
+  }
+
+  function getBaseTier(position) {
+    if (position <= 1) return 1;
+    if (position <= 3) return 2;
+    if (position <= 5) return 3;
+    return 4;
+  }
+
+  function getNailedCount(player) {
+    if (!player || !Array.isArray(player.completed)) return 0;
+    return player.completed.filter(c => c.outcome === 'done').length;
+  }
+
+  function getCaughtCount(player) {
+    if (!player || !Array.isArray(player.completed)) return 0;
+    return player.completed.filter(c => c.outcome === 'caught').length;
+  }
+
+  function getEffectiveTier(position, nailedCount) {
+    return Math.min(4, getBaseTier(position) + Math.max(0, nailedCount));
+  }
+
+  function getMissionComfortCap(answers) {
+    const spiceCap = { mild: 2, medium: 3, hot: 4 }[answers && answers.spice] || 2;
+    const adventureCap = { quiet: 2, upforit: 3, bold: 4 }[answers && answers.adventure] || 2;
+    return Math.min(spiceCap, adventureCap);
+  }
+
+  function pickWeighted(candidates, preferences) {
+    const weights = candidates.map(card => {
+      const matches = (card.tags || []).filter(tag => preferences.includes(tag)).length;
+      return 1 + matches * 3;
+    });
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < candidates.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return candidates[i];
+    }
+    return candidates[candidates.length - 1];
+  }
+
+  function choose(answers, position, excludeIds = [], nailedCount = 0, lastCardId = null) {
+    const safeAnswers = answers || {};
+    const targetTier = getEffectiveTier(position, nailedCount);
+    const comfortCap = getMissionComfortCap(safeAnswers);
+    const missionTier = Math.min(targetTier, comfortCap);
+
+    // Words & timed cues stay at full arrival+streak difficulty; missions stay inside comfort cap.
+    const tierWords = bank.filter(m => m.tier === targetTier && m.type === 'word');
+    const tierTimed = bank.filter(m => m.tier === targetTier && m.type === 'timed');
+    const tierMissions = bank.filter(m => m.tier === missionTier && m.type === 'mission');
+
+    const filterFresh = list => {
+      const fresh = list.filter(m => !excludeIds.includes(m.id));
+      if (fresh.length) return fresh;
+      const nonLast = list.filter(m => m.id !== lastCardId);
+      return nonLast.length ? nonLast : list;
+    };
+
+    const missionBias = targetTier > comfortCap ? 0.15 : targetTier >= 3 ? 0.28 : 0.45;
+    const timedShare = tierTimed.length ? 0.3 : 0;
+    const roll = Math.random();
+
+    let bucket;
+    if (roll < timedShare) {
+      bucket = filterFresh(tierTimed);
+    } else if (roll < timedShare + missionBias) {
+      bucket = filterFresh(tierMissions);
+    } else {
+      bucket = filterFresh(tierWords);
+    }
+
+    if (!bucket.length) {
+      const combined = [...tierWords, ...tierTimed, ...tierMissions];
+      bucket = filterFresh(combined);
+    }
+    if (!bucket.length) bucket = bank;
+
+    const preferences = [
+      safeAnswers.spice,
+      safeAnswers.adventure,
+      safeAnswers.gta,
+      safeAnswers.football,
+      safeAnswers.office,
+    ].filter(Boolean);
+
+    return pickWeighted(bucket, preferences);
+  }
+
+  function makeCardInstance(card) {
+    if (!card) return null;
+    const instance = { id: card.id, drawnAt: Date.now() };
+    if (card.timed) {
+      const { targetTime, targetTs } = generateTargetTime(instance.drawnAt);
+      instance.targetTime = targetTime;
+      instance.targetTs = targetTs;
+    }
+    return instance;
+  }
+
+  function normaliseArrivals() {
+    let dirty = false;
+    data.arrivals = (Array.isArray(data.arrivals) ? data.arrivals : [])
+      .filter(p => p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim())
+      .map((p, index) => {
+        const arrivedAt = normaliseTimeValue(p.arrivedAt);
+        if (p.invited) {
+          return {
+            name: p.name.trim().slice(0, 20),
+            invited: true,
+            token: typeof p.token === 'string' ? p.token : makeToken(),
+            ...(arrivedAt ? { arrivedAt } : {}),
+          };
+        }
+
+        const answers = p.answers && typeof p.answers === 'object' ? { ...p.answers } : {};
+        const completed = Array.isArray(p.completed)
+          ? p.completed
+              .filter(c => c && typeof c === 'object' && bankMap.has(c.id))
+              .map(c => ({
+                id: c.id,
+                outcome: c.outcome === 'caught' ? 'caught' : 'done',
+                targetTime: typeof c.targetTime === 'string' ? c.targetTime : undefined,
+                completedAt: Number.isFinite(c.completedAt) ? c.completedAt : Date.now(),
+                tier: Number.isInteger(c.tier) ? c.tier : (bankMap.get(c.id)?.tier || 1),
+              }))
+          : [];
+        const seenIds = Array.isArray(p.seenIds) ? [...new Set(p.seenIds.filter(id => typeof id === 'string'))] : [];
+
+        let current = null;
+        if (p.current && typeof p.current === 'object' && bankMap.has(p.current.id)) {
+          current = {
+            id: p.current.id,
+            drawnAt: Number.isFinite(p.current.drawnAt) ? p.current.drawnAt : Date.now(),
+            ...(typeof p.current.targetTime === 'string' ? { targetTime: p.current.targetTime } : {}),
+            ...(Number.isFinite(p.current.targetTs) ? { targetTs: p.current.targetTs } : {}),
+          };
+        } else if (p.current === undefined && p.missionId !== undefined && p.missionId !== null && !p.done) {
+          // Migrate legacy v1 entry cleanly.
+          dirty = true;
+          if (typeof p.missionId === 'string' && bankMap.has(p.missionId)) {
+            current = makeCardInstance(bankMap.get(p.missionId));
+          } else {
+            const pos = guestMode ? invitePlace : index + 1;
+            current = makeCardInstance(choose(answers, pos, seenIds, completed.filter(c => c.outcome === 'done').length));
+          }
+          if (current && !seenIds.includes(current.id)) seenIds.push(current.id);
+        }
+
+        if (current && !seenIds.includes(current.id)) {
+          seenIds.push(current.id);
+          dirty = true;
+        }
+
+        return {
+          name: p.name.trim().slice(0, 20),
+          ...(arrivedAt ? { arrivedAt } : {}),
+          answers,
+          current,
+          completed,
+          seenIds,
+          lastOutcome: p.lastOutcome === 'caught' || p.lastOutcome === 'done' ? p.lastOutcome : null,
+          missionId: current ? current.id : null,
+          done: Boolean(!current && completed.length > 0),
+        };
+      });
+
+    if (dirty) save();
+  }
+
+  normaliseArrivals();
+
   function updateAdminStatus() {
     const count = profiles.adminAccesses.length;
-    const last = count ? new Date(profiles.adminAccesses[count - 1]).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-    const message = count ? `Admin viewed missions ${count} ${count === 1 ? 'time' : 'times'}. Last opened ${last}.` : 'Admin has not viewed missions on this phone.';
+    const last = count
+      ? new Date(profiles.adminAccesses[count - 1]).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+      : '';
+    const message = count
+      ? `Admin viewed missions ${count} ${count === 1 ? 'time' : 'times'}. Last opened ${last}.`
+      : 'Admin has not viewed missions on this phone.';
     const status = document.getElementById('admin-access-status');
     if (status) status.textContent = message;
     return message;
   }
+
   function makeToken() {
     const bytes = new Uint8Array(16);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
     else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   }
+
   function inviteUrl(invite, index) {
     const url = new URL(window.location.href);
-    url.search = ''; url.hash = '';
+    url.search = '';
+    url.hash = '';
     url.searchParams.set('invite', invite.token);
     url.searchParams.set('arrival', String(index + 1));
+    if (invite.name) url.searchParams.set('name', invite.name);
+    if (invite.arrivedAt) url.searchParams.set('time', invite.arrivedAt);
     return url.href;
   }
-  function choose(answers, position, exclude = []) {
-    const arrivalTier = position === 1 ? 1 : position <= 3 ? 2 : 3;
-    const spiceCap = { mild: 1, medium: 2, hot: 3 }[answers.spice];
-    const adventureCap = { quiet: 1, upforit: 2, bold: 3 }[answers.adventure];
-    const tier = Math.min(arrivalTier, spiceCap, adventureCap);
-    // Original word cards remain addressable for saved games but aren't newly assigned.
-    const eligible = bank.filter(m => m.tier === tier && (m.type !== 'word' || m.id >= 108));
-    let available = eligible.filter(m => !exclude.includes(m.id));
-    if (!available.length) available = eligible.filter(m => m.id !== exclude[exclude.length - 1]);
-    const kind = Math.random() < .5 ? 'word' : 'mission';
-    let choices = available.filter(m => m.type === kind);
-    if (!choices.length) choices = available;
-    const preferences = [answers.gta, answers.football, answers.office, answers.adventure];
-    const scores = choices.map(m => m.tags.filter(tag => preferences.includes(tag)).length);
-    const highest = Math.max(...scores);
-    const matched = choices.filter((m, i) => scores[i] === highest);
-    return matched[Math.floor(Math.random() * matched.length)];
+
+  function activeIdsOtherThan(playerIndex) {
+    return data.arrivals
+      .filter((a, i) => i !== playerIndex && a.current && a.current.id)
+      .map(a => a.current.id);
   }
+
+  function renderArrivalBadge(p) {
+    if (p.invited) return '<div class="arrival-meta"><span>Invited · own phone</span></div>';
+    const nailed = getNailedCount(p);
+    const caught = getCaughtCount(p);
+    const parts = [];
+    if (nailed > 0) parts.push(`<span class="arrival-score">✓ ${nailed} nailed</span>`);
+    if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
+    if (!nailed && !caught) {
+      parts.push(`<span>${p.current ? 'Card active' : 'Ready to draw'}</span>`);
+    } else if (!p.current) {
+      parts.push('<span>Ready to draw</span>');
+    }
+    return `<div class="arrival-meta">${parts.join('')}</div>`;
+  }
+
   function home() {
     clearTimeout(transitionTimer);
-    active = null; draft = {}; step = 0;
+    active = null;
+    draft = {};
+    step = 0;
+    guestRevealed = false;
     if (guestMode) return guestHome();
+
+    setBackButtonVisible(true);
     const status = updateAdminStatus();
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">For the whole day</span><h1>The Late Arrival</h1><p>Pass the phone around as each person arrives, or send them their own link.</p></div>
-      ${warnStorage()}<p class="day-note">Five questions. One secret mission. Later arrivals get a harder task, within their comfort level.</p>
-      <button class="btn btn-primary btn-lg" data-action="new">${data.arrivals.length ? 'Next arrival' : 'First arrival'} →</button>
-      <button class="btn btn-ghost btn-lg day-cancel" data-action="invite-form">Invite to their own phone</button>
+    const firstTime = normaliseTimeValue(data.arrivals[0]?.arrivedAt);
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">For the whole day</span>
+        <h1>The Late Arrival</h1>
+        <p>Pass the phone as each person arrives, or send private phone links. Nail your card to draw an even harder one.</p>
+      </div>
+      ${warnStorage()}
+      <p class="day-note">Five questions. Early birds start gentle; later arrivals get weirder secret words and timed cues.</p>
+      <div class="day-actions-stack">
+        <button type="button" class="btn btn-primary btn-lg" data-action="new">${data.arrivals.length ? 'Next arrival' : 'First arrival'} →</button>
+        <button type="button" class="btn btn-ghost btn-lg" data-action="invite-form">Invite to their own phone</button>
+      </div>
       <div class="arrivals-head"><h2>Today’s arrivals</h2><span>${data.arrivals.length}</span></div>
-      ${data.arrivals.length ? `<div class="arrivals">${data.arrivals.map((p,i)=>`<button class="arrival" data-action="${p.invited ? 'invite-view' : 'view'}" data-index="${i}"><span class="arrival-number">${ord(i+1)}</span><strong>${esc(p.name)}</strong><span>${p.invited ? 'Invite link →' : 'Unlock →'}</span></button>`).join('')}</div><button class="text-button reset-day" data-action="reset">Start a new day</button>` : '<p class="day-small">No arrivals yet.</p>'}
-      <div class="admin-footer"><button class="text-button" data-action="admin">Admin</button><p class="day-small">${esc(status)}</p></div>`;
+      ${
+        data.arrivals.length
+          ? `<div class="arrivals">${data.arrivals
+              .map((p, i) => {
+                const timeHtml = p.arrivedAt ? `<span class="arrival-clock">${esc(p.arrivedAt)}</span>` : '';
+                const delta = i > 0 ? formatDelayFromFirst(p.arrivedAt, firstTime) : '';
+                const deltaHtml = delta ? `<span class="arrival-delta">${esc(delta)}</span>` : '';
+                return `<button type="button" class="arrival" data-action="${p.invited ? 'invite-view' : 'view'}" data-index="${i}">
+                  <span class="arrival-number">${ord(i + 1)}</span>
+                  <div class="arrival-main">
+                    <div class="arrival-name-row">
+                      <span class="arrival-name">${esc(p.name)}</span>
+                      ${timeHtml}
+                      ${deltaHtml}
+                    </div>
+                    ${renderArrivalBadge(p)}
+                  </div>
+                  <span class="arrival-action">${p.invited ? 'Link →' : 'Unlock →'}</span>
+                </button>`;
+              })
+              .join('')}</div>
+              <button type="button" class="text-button reset-day" data-action="reset">Start a new day</button>`
+          : '<p class="day-small">No arrivals yet.</p>'
+      }
+      <div class="admin-footer">
+        <button type="button" class="text-button" data-action="admin">Host admin</button>
+        <p class="day-small">${esc(status)}</p>
+      </div>`;
     scrollTop();
   }
+
   function guestHome() {
-    const joined = data.arrivals.length > 0;
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Your invitation · ${ord(invitePlace)} arrival</span><h1>The Late Arrival</h1><p>Five quick questions, then your secret mission.</p></div>
-      ${warnStorage()}<button class="btn btn-primary btn-lg" data-action="${joined ? 'guest-view' : 'new'}">${joined ? 'Unlock my mission' : 'Get started'} →</button>
-      <p class="day-note">Your mission stays on this phone. Keep this link to return to it in the same browser. Your host cannot view it remotely.</p>`;
+    setBackButtonVisible(false);
+    const player = data.arrivals[0];
+    if (!player) {
+      const nameIntro = inviteNameParam ? `Welcome, ${esc(inviteNameParam)}. ` : '';
+      root.innerHTML = `<div class="day-heading">
+          <span class="eyebrow">Your invitation · ${ord(invitePlace)} arrival${
+            inviteTimeParam ? ' · Arrived ' + esc(inviteTimeParam) : ''
+          }</span>
+          <h1>The Late Arrival</h1>
+          <p>${nameIntro}Answer five quick questions to draw your secret card.</p>
+        </div>
+        ${warnStorage()}
+        <button type="button" class="btn btn-primary btn-lg" data-action="new">Get started →</button>
+        <p class="day-note">Everything stays privately on your phone. Keep this link handy to return to your card and draw your next one.</p>`;
+      scrollTop();
+      return;
+    }
+
+    if (guestRevealed) {
+      active = 0;
+      return reveal();
+    }
+
+    const nailed = getNailedCount(player);
+    const caught = getCaughtCount(player);
+    const statusLine = player.current
+      ? 'Your secret card is tucked away below. Make sure nobody is looking over your shoulder.'
+      : 'You’re ready to draw your next card.';
+
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">${ord(invitePlace)} arrival · ${esc(player.name)}${
+          player.arrivedAt ? ' · ' + esc(player.arrivedAt) : ''
+        }</span>
+        <h1>Keep it quiet</h1>
+      </div>
+      ${warnStorage()}
+      <div class="surface guest-veil-card">
+        <span class="eyebrow">${nailed + caught > 0 ? `${nailed} nailed · ${caught} caught` : 'Private on this phone'}</span>
+        <h2>${player.current ? 'Card hidden' : 'Ready for the next one'}</h2>
+        <p>${statusLine}</p>
+        <button type="button" class="btn btn-primary btn-lg" data-action="guest-reveal">${
+          player.current ? 'Tap to reveal my card →' : 'Open my log & draw next →'
+        }</button>
+      </div>`;
     scrollTop();
   }
+
   function inviteForm() {
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(nextPosition())} arrival</span><h1>Invite their phone</h1><p>Create a link when they arrive to reserve their place.</p></div>
-      <form id="invite-form"><label class="field-label" for="invite-name">Who’s arriving?</label><input id="invite-name" name="name" type="text" maxlength="20" required autocomplete="off" placeholder="Player name"><p class="day-note">Their answers and mission stay on their phone.</p><p id="invite-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Create their link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>`;
+    setBackButtonVisible(false);
+    const names = DEFAULT_PLAYERS.filter(name => !data.arrivals.some(p => keyFor(p.name) === keyFor(name)));
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">${ord(nextPosition())} arrival</span>
+        <h1>Invite their phone</h1>
+        <p>Create a private link when they turn up to lock in their arrival spot.</p>
+      </div>
+      ${
+        names.length
+          ? `<div class="default-players" aria-label="Suggested players">${names
+              .map(n => `<button type="button" class="default-player" data-action="pick-invite-name" data-name="${esc(n)}">${esc(n)}</button>`)
+              .join('')}</div>`
+          : ''
+      }
+      <form id="invite-form">
+        <div class="arrival-time-picker">
+          <div class="arrival-time-picker-copy">
+            <label class="field-label" for="invite-time">Arrival time</label>
+            <span class="arrival-time-hint">Edit if they turned up earlier</span>
+          </div>
+          <input id="invite-time" name="arrivedAt" type="time" value="${esc(nowTimeValue())}" required>
+        </div>
+        <label class="field-label" for="invite-name">Who’s arriving?</label>
+        <input id="invite-name" name="name" type="text" maxlength="20" required autocomplete="off" placeholder="Player name">
+        <p class="day-note">Their answers and cards stay strictly on their own browser.</p>
+        <p id="invite-error" class="form-message" role="status" hidden></p>
+        <button class="btn btn-primary btn-lg" type="submit">Create their link →</button>
+        <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>
+      </form>`;
     scrollTop();
   }
+
   function showInvite(index) {
+    setBackButtonVisible(false);
     const invitation = data.arrivals[index];
     if (!invitation || !invitation.invited) return home();
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(index + 1)} arrival</span><h1>Send to ${esc(invitation.name)}</h1><p>Send this link just to them.</p></div>${warnStorage()}
-      <label class="field-label" for="invite-link">Their invitation link</label><input id="invite-link" type="text" readonly value="${esc(inviteUrl(invitation,index))}">
-      <p class="day-note">This phone cannot tell when they join or finish. Don’t reuse the link for someone else.</p><p id="share-message" class="form-message" role="status" hidden></p>
-      <button class="btn btn-primary btn-lg" type="button" data-action="share-invite">Share link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="copy-invite">Copy link</button><button class="text-button close-mission" data-action="home">Back to arrivals →</button>`;
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">${ord(index + 1)} arrival${invitation.arrivedAt ? ' · ' + esc(invitation.arrivedAt) : ''}</span>
+        <h1>Send to ${esc(invitation.name)}</h1>
+        <p>Send this private link just to them.</p>
+      </div>
+      ${warnStorage()}
+      <label class="field-label" for="invite-link">Their invitation link</label>
+      <input id="invite-link" type="text" readonly value="${esc(inviteUrl(invitation, index))}">
+      <p class="day-note">Their missions stay on their phone—you won’t see them here. Don’t reuse one link for two people.</p>
+      <p id="share-message" class="form-message" role="status" hidden></p>
+      <button class="btn btn-primary btn-lg" type="button" data-action="share-invite">Share link →</button>
+      <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="copy-invite">Copy link</button>
+      <button type="button" class="text-button close-mission" data-action="home">Back to arrivals →</button>`;
     scrollTop();
   }
+
   function renderQuiz() {
     clearTimeout(transitionTimer);
-    const progress = step >= 2 ? `<div class="quiz-progress" aria-live="polite" aria-label="Question ${step - 1} of ${questions.length}">Question ${step - 1} of ${questions.length}</div>` : '';
+    setBackButtonVisible(false);
     let content;
     if (step === 0) {
       const names = DEFAULT_PLAYERS.filter(name => guestMode || !data.arrivals.some(p => keyFor(p.name) === keyFor(name)));
-      content = `<div class="quiz-card"><h1>Who’s arrived?</h1><p>Choose your name or add another.</p><div class="name-grid">${names.map(name=>`<button class="choice" type="button" data-action="choose-name" data-name="${esc(name)}">${esc(name)}</button>`).join('')}</div><form id="name-form"><label class="field-label" for="other-name">Someone else?</label><div class="other-name"><input id="other-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="Your name"><button class="btn btn-primary" type="submit">Continue</button></div><p id="name-error" class="form-message" role="status" hidden></p></form></div>`;
+      const prefill = draft.name || inviteNameParam || '';
+      const arrivedAt = normaliseTimeValue(draft.arrivedAt) || inviteTimeParam || nowTimeValue();
+      draft.arrivedAt = arrivedAt;
+      content = `<div class="quiz-card">
+        <h1>Who’s arrived?</h1>
+        <p>Choose your name or type another.</p>
+        <div class="arrival-time-picker">
+          <div class="arrival-time-picker-copy">
+            <label class="field-label" for="arrival-time">Arrival time</label>
+            <span class="arrival-time-hint">Logged on the arrivals table</span>
+          </div>
+          <input id="arrival-time" name="arrivedAt" type="time" value="${esc(arrivedAt)}">
+        </div>
+        ${
+          !guestMode && names.length
+            ? `<div class="name-grid">${names
+                .map(name => `<button class="choice" type="button" data-action="choose-name" data-name="${esc(name)}">${esc(name)}</button>`)
+                .join('')}</div>`
+            : ''
+        }
+        <form id="name-form">
+          <label class="field-label" for="other-name">${!guestMode && names.length ? 'Someone else?' : 'Your name'}</label>
+          <div class="other-name">
+            <input id="other-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="Your name" value="${esc(prefill)}">
+            <button class="btn btn-primary" type="submit">Continue</button>
+          </div>
+          <p id="name-error" class="form-message" role="status" hidden></p>
+        </form>
+      </div>`;
     } else if (step === 1) {
       const exists = Boolean(profiles.players[keyFor(draft.name)]);
-      content = `<div class="quiz-card"><h1>${esc(draft.name)}, ${exists ? 'enter your PIN' : 'choose a PIN'}</h1><p>${exists ? 'Use the PIN you chose on this phone.' : 'Use four digits. You’ll need it to view your mission again on this phone.'}</p><form id="quiz-pin-form"><label class="field-label" for="quiz-pin">${exists ? 'Your PIN' : 'New PIN'}</label><input id="quiz-pin" name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required>${exists ? '' : '<label class="field-label pin-confirm" for="quiz-pin-confirm">Confirm PIN</label><input id="quiz-pin-confirm" name="confirm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required>'}<p id="quiz-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Continue →</button></form></div>`;
+      content = `<div class="quiz-card">
+        <h1>${esc(draft.name)}, ${exists ? 'enter your PIN' : 'choose a PIN'}</h1>
+        <p>${exists ? 'Use the 4-digit PIN you set on this phone.' : 'Pick four digits so nobody else can peek at your card later.'}</p>
+        <form id="quiz-pin-form">
+          <label class="field-label" for="quiz-pin">${exists ? 'Your PIN' : 'New 4-digit PIN'}</label>
+          <input id="quiz-pin" class="pin-input" name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+          ${
+            exists
+              ? ''
+              : '<label class="field-label pin-confirm" for="quiz-pin-confirm">Confirm PIN</label><input id="quiz-pin-confirm" class="pin-input" name="confirm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>'
+          }
+          <p id="quiz-error" class="form-message" role="status" hidden></p>
+          <button class="btn btn-primary btn-lg" type="submit">Continue →</button>
+        </form>
+      </div>`;
     } else {
-      const q = questions[step - 2];
-      content = `<div class="quiz-card question-card">${progress}<h1>${esc(q.title)}</h1><div class="quiz-options">${q.options.map(([value,label])=>`<button class="choice" type="button" data-action="answer" data-value="${esc(value)}">${esc(label)}</button>`).join('')}</div></div>`;
+      const qIndex = step - 2;
+      const q = questions[qIndex];
+      const bars = questions
+        .map((_, idx) => `<span class="quiz-bar ${idx < qIndex ? 'filled' : idx === qIndex ? 'current' : ''}"></span>`)
+        .join('');
+      const selectedVal = draft[q.key];
+      content = `<div class="quiz-card question-card">
+        <div class="quiz-bars" aria-hidden="true">${bars}</div>
+        <div class="quiz-progress-label" aria-live="polite">Question ${qIndex + 1} of ${questions.length}</div>
+        <h1>${esc(q.title)}</h1>
+        <div class="quiz-options">${q.options
+          .map(
+            ([value, label]) =>
+              `<button class="choice ${selectedVal === value ? 'selected' : ''}" type="button" data-action="answer" data-value="${esc(value)}">${esc(label)}</button>`
+          )
+          .join('')}</div>
+      </div>`;
     }
-    root.innerHTML = `<div class="day-heading compact"><span class="eyebrow">${ord(nextPosition())} arrival${draft.name ? ' · ' + esc(draft.name) : ''}</span></div>${content}<button type="button" class="text-button quiz-back" data-action="${step ? 'quiz-back' : 'home'}">← ${step ? 'Back' : 'Cancel'}</button>`;
+
+    root.innerHTML = `<div class="day-heading compact"><span class="eyebrow">${ord(nextPosition())} arrival${
+      draft.name ? ' · ' + esc(draft.name) : ''
+    }${draft.arrivedAt ? ' · ' + esc(draft.arrivedAt) : ''}</span></div>
+      ${content}
+      <button type="button" class="text-button quiz-back" data-action="${step ? 'quiz-back' : 'home'}">← ${step ? 'Back' : 'Cancel'}</button>`;
     scrollTop();
-    root.querySelector('.quiz-card h1')?.setAttribute('tabindex', '-1');
-    root.querySelector('.quiz-card h1')?.focus({ preventScroll: true });
+    const heading = root.querySelector('.quiz-card h1');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
   }
+
   function startName(name) {
-    name = name.trim().slice(0,20);
+    const timeEl = document.getElementById('arrival-time');
+    const enteredTime = timeEl ? normaliseTimeValue(timeEl.value) : null;
+    if (enteredTime) draft.arrivedAt = enteredTime;
+    else if (!draft.arrivedAt) draft.arrivedAt = inviteTimeParam || nowTimeValue();
+
+    name = name.trim().slice(0, 20);
     const error = document.getElementById('name-error');
     if (!name || (!guestMode && data.arrivals.some(p => keyFor(p.name) === keyFor(name)))) {
-      error.textContent = name ? 'That name is already in today’s list.' : 'Enter your name.'; error.hidden = false; return;
+      if (error) {
+        error.textContent = name ? 'That name is already in today’s list.' : 'Enter your name.';
+        error.hidden = false;
+      }
+      return;
     }
-    draft.name = name; step = 1; renderQuiz();
+    draft.name = name;
+    if (guestMode || draft.pinVerifiedFor === keyFor(name)) {
+      step = 2;
+    } else {
+      step = 1;
+    }
+    renderQuiz();
   }
+
   function finishQuiz() {
-    const mission = choose(draft, nextPosition(), data.arrivals.map(p=>p.missionId));
-    data.arrivals.push({ name: draft.name, answers: {...draft}, missionId: mission.id, done: false });
-    active = data.arrivals.length - 1; save(); reveal();
+    const pos = nextPosition();
+    const exclude = activeIdsOtherThan(-1);
+    const card = choose(draft, pos, exclude, 0);
+    const current = makeCardInstance(card);
+    const seenIds = current ? [current.id] : [];
+    const answers = {
+      spice: draft.spice,
+      adventure: draft.adventure,
+      gta: draft.gta,
+      football: draft.football,
+      office: draft.office,
+    };
+    const arrivedAt = normaliseTimeValue(draft.arrivedAt) || nowTimeValue();
+
+    data.arrivals.push({
+      name: draft.name,
+      arrivedAt,
+      answers,
+      current,
+      completed: [],
+      seenIds,
+      lastOutcome: null,
+      missionId: current ? current.id : null,
+      done: false,
+    });
+    active = data.arrivals.length - 1;
+    guestRevealed = true;
+    save();
+    reveal();
   }
+
   function unlock(index) {
+    setBackButtonVisible(false);
     const p = data.arrivals[index];
     if (!p || p.invited) return home();
     active = index;
     const exists = Boolean(profiles.players[keyFor(p.name)]);
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(currentPosition())} arrival</span><h1>${esc(p.name)}’s mission</h1><p>${exists ? 'Enter your PIN to view it privately.' : 'Choose a PIN to protect this saved mission.'}</p></div>
-      <form id="unlock-form"><label class="field-label" for="unlock-pin">${exists ? 'Your PIN' : 'New PIN'}</label><input id="unlock-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>${exists ? '' : '<label class="field-label pin-confirm" for="unlock-confirm">Confirm PIN</label><input id="unlock-confirm" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>'}<p id="unlock-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Unlock mission →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>`;
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">${ord(currentPosition())} arrival</span>
+        <h1>${esc(p.name)}’s cards</h1>
+        <p>${exists ? 'Enter your 4-digit PIN to check your secret card.' : 'Choose a 4-digit PIN to protect your saved card.'}</p>
+      </div>
+      <form id="unlock-form">
+        <label class="field-label" for="unlock-pin">${exists ? 'Your PIN' : 'New PIN'}</label>
+        <input id="unlock-pin" class="pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required>
+        ${
+          exists
+            ? ''
+            : '<label class="field-label pin-confirm" for="unlock-confirm">Confirm PIN</label><input id="unlock-confirm" class="pin-input" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>'
+        }
+        <p id="unlock-error" class="form-message" role="status" hidden></p>
+        <button class="btn btn-primary btn-lg" type="submit">Unlock →</button>
+        <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>
+      </form>`;
     scrollTop();
   }
+
+  function renderHeroBody(card, current) {
+    const prompt = formatCardText(card.text, current.targetTime);
+    if (card.type === 'mission') {
+      return `<p class="card-prompt">${esc(prompt)}</p>`;
+    }
+
+    let heroHtml = '';
+    if (card.combo) {
+      heroHtml = `<div class="card-hero-word card-hero-combo">${card.combo
+        .map(word => `<span>${esc(word)}</span>`)
+        .join('<span class="card-hero-plus">+</span>')}</div>`;
+    } else {
+      const cls = card.phrase ? 'card-hero-word is-phrase' : 'card-hero-word';
+      const twiceTag = card.twice ? '<span class="card-hero-twice">×2</span>' : '';
+      heroHtml = `<div class="${cls}">${esc(card.display)}${twiceTag}</div>`;
+    }
+
+    const glossHtml = card.gloss ? `<p class="card-gloss">${esc(card.gloss)}</p>` : '';
+    const promptHtml = `<p class="mission-help">${esc(prompt)}</p>`;
+    return heroHtml + glossHtml + promptHtml;
+  }
+
+  function renderTimeCue(card, current) {
+    if (!card.timed || !current.targetTime) return '';
+    const isLate = Number.isFinite(current.targetTs) && Date.now() > current.targetTs + 5 * 60000;
+    return `<div class="time-pill ${isLate ? 'is-late' : ''}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+      </svg>
+      <span>${isLate ? `Window passed (${esc(current.targetTime)}) · Drop it asap or swap` : `Target time: ${esc(current.targetTime)}`}</span>
+    </div>`;
+  }
+
+  function renderTrophyLog(player) {
+    const list = Array.isArray(player.completed) ? player.completed : [];
+    if (!list.length) return '';
+    const nailed = getNailedCount(player);
+    const caught = getCaughtCount(player);
+    const items = [...list]
+      .reverse()
+      .map(entry => {
+        const card = bankMap.get(entry.id);
+        const title = card ? cardTitle(card, entry.targetTime) : 'Past card';
+        const isDone = entry.outcome === 'done';
+        const tierLabel = TIER_META[entry.tier] ? TIER_META[entry.tier].short : 'Warm-Up';
+        return `<li class="history-item">
+          <span class="history-badge ${isDone ? 'done' : 'caught'}" aria-label="${isDone ? 'Nailed' : 'Caught'}">${
+          isDone ? '✓' : '✕'
+        }</span>
+          <div class="history-body">
+            <div class="history-title">${esc(title)}</div>
+            <div class="history-meta">${isDone ? 'Nailed it' : 'Got caught'} · ${esc(tierLabel)}</div>
+          </div>
+        </li>`;
+      })
+      .join('');
+
+    return `<section class="history-section" aria-label="Your cards today">
+      <div class="history-head">
+        <h2>Your log today</h2>
+        <span>${nailed} nailed${caught ? ` · ${caught} caught` : ''}</span>
+      </div>
+      <ul class="history-list">${items}</ul>
+    </section>`;
+  }
+
   function reveal() {
-    const p = data.arrivals[active]; if (!p || p.invited) return home();
-    const m = bank.find(item => item.id === p.missionId); if (!m) return home();
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(currentPosition())} arrival · ${esc(p.name)}</span><h1>Just for you 🤫</h1><p>Keep this screen to yourself.</p></div>${warnStorage()}
-      <div class="mission-card glass"><span class="mission-label">🔒 SECRET ${m.type === 'word' ? 'WORD' : 'MISSION'}</span><p>${esc(m.text)}</p><div class="mission-help">Don’t read this aloud. Work it into the day.</div></div>
-      <button class="btn btn-primary btn-lg" data-action="home">${guestMode ? 'Hide my mission' : 'Hide &amp; pass to the next person'} →</button>
-      <button class="btn btn-ghost btn-lg day-cancel" data-action="swap">Swap mission</button>`;
+    setBackButtonVisible(false);
+    const p = data.arrivals[active];
+    if (!p || p.invited) return home();
+
+    const pos = currentPosition();
+    const nailed = getNailedCount(p);
+    const cardNumber = (p.completed ? p.completed.length : 0) + (p.current ? 1 : 0);
+    const nextTier = getEffectiveTier(pos, nailed);
+    const nextTierMeta = TIER_META[nextTier] || TIER_META[4];
+    const hideLabel = guestMode ? 'Hide my card' : 'Hide &amp; pass phone →';
+
+    let mainBlock = '';
+    if (p.current) {
+      const card = bankMap.get(p.current.id);
+      if (!card) {
+        // Fallback if a stored ID doesn't exist.
+        const fresh = choose(p.answers, pos, [...(p.seenIds || []), ...activeIdsOtherThan(active)], nailed);
+        p.current = makeCardInstance(fresh);
+        if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
+        p.missionId = p.current ? p.current.id : null;
+        save();
+        return reveal();
+      }
+      const tierInfo = TIER_META[card.tier] || TIER_META[1];
+      const typeLabel = card.timed ? 'TIMED CUE' : card.combo ? 'WORD COMBO' : card.twice ? 'SAY IT TWICE' : card.type === 'word' ? 'SECRET WORD' : 'SECRET MISSION';
+
+      mainBlock = `<div class="surface mission-card">
+          <div class="mission-card-head">
+            <span class="mission-label">${typeLabel}</span>
+            <span class="tier-pill tier-${card.tier}">${esc(tierInfo.short)} · Card #${cardNumber}</span>
+          </div>
+          ${renderTimeCue(card, p.current)}
+          ${renderHeroBody(card, p.current)}
+          <div class="card-privacy">Don’t read this aloud. Keep a straight face.</div>
+        </div>
+        <div class="outcome-row">
+          <button type="button" class="btn btn-success" data-action="mark-done">✓ Nailed it</button>
+          <button type="button" class="btn btn-danger-soft" data-action="mark-caught">✕ Got caught</button>
+        </div>
+        <div class="day-actions-stack">
+          <button type="button" class="btn btn-primary btn-lg" data-action="home">${hideLabel}</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-action="swap">Swap card</button>
+        </div>`;
+    } else {
+      const busted = p.lastOutcome === 'caught';
+      mainBlock = `<div class="surface done-stamp ${busted ? 'caught' : ''}">
+          <span class="done-stamp-badge">${busted ? 'Busted' : 'Nailed it'}</span>
+          <div class="done-stamp-title">${busted ? 'Caught red-handed.' : 'Cleanly pulled off.'}</div>
+          <p class="done-stamp-sub">${
+            busted
+              ? `Take a sip and draw a fresh card at ${esc(nextTierMeta.short)} difficulty.`
+              : `Logged to your tally. Your next draw steps up to ${esc(nextTierMeta.label)}.`
+          }</p>
+        </div>
+        <div class="day-actions-stack">
+          <button type="button" class="btn btn-primary btn-lg" data-action="draw-next">Draw next card →</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-action="home">${hideLabel}</button>
+        </div>`;
+    }
+
+    root.innerHTML = `<div class="day-heading compact">
+        <span class="eyebrow">${ord(pos)} arrival · ${esc(p.name)}${p.arrivedAt ? ' · ' + esc(p.arrivedAt) : ''}</span>
+        <h1>${p.current ? 'Just for you' : 'Ready for another?'}</h1>
+        <p>${p.current ? 'Keep this screen out of sight.' : 'Draw straight away or hide and pass the phone.'}</p>
+      </div>
+      ${warnStorage()}
+      ${mainBlock}
+      ${renderTrophyLog(p)}`;
     scrollTop();
   }
+
   function adminGate() {
+    setBackButtonVisible(false);
     const exists = Boolean(profiles.admin);
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Shared phone</span><h1>Admin</h1><p>View missions and round-game tasks saved on this phone. Each time you open them is shown on the home screen.</p></div>
-      <form id="admin-form"><label class="field-label" for="admin-pin">${exists ? 'Admin PIN' : 'Choose an admin PIN'}</label><input id="admin-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>${exists ? '' : '<label class="field-label pin-confirm" for="admin-confirm">Confirm PIN</label><input id="admin-confirm" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>'}<p id="admin-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">${exists ? 'View missions' : 'Set PIN and view missions'} →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>
-      <p class="day-small">Invited players’ missions stay on their own phones and can’t be viewed here. PINs prevent casual peeking; they don’t encrypt browser data.</p>`;
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">Shared phone</span>
+        <h1>Host admin</h1>
+        <p>View cards and round-game tasks saved on this phone. Each visit is logged on the home screen.</p>
+      </div>
+      <form id="admin-form">
+        <label class="field-label" for="admin-pin">${exists ? 'Admin PIN' : 'Choose an admin PIN'}</label>
+        <input id="admin-pin" class="pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required>
+        ${
+          exists
+            ? ''
+            : '<label class="field-label pin-confirm" for="admin-confirm">Confirm PIN</label><input id="admin-confirm" class="pin-input" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>'
+        }
+        <p id="admin-error" class="form-message" role="status" hidden></p>
+        <button class="btn btn-primary btn-lg" type="submit">${exists ? 'View missions' : 'Set PIN and view missions'} →</button>
+        <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>
+      </form>
+      <p class="day-small">Invited players’ cards live on their own phones and cannot be viewed here. PINs deter casual peeking.</p>`;
     scrollTop();
   }
+
   function adminView() {
+    setBackButtonVisible(false);
     let classic = null;
-    try { classic = JSON.parse(localStorage.getItem('drinky_state')); } catch (_) { /* No round game saved. */ }
-    const local = data.arrivals.map(p => {
-      if (p.invited) return `<li><strong>${esc(p.name)}</strong><span>Invited on own phone</span></li>`;
-      const m = bank.find(item => item.id === p.missionId);
-      return `<li><strong>${esc(p.name)}</strong><span>${m ? esc(m.text) : 'Mission unavailable'}</span><button class="text-button" data-action="reset-player-pin" data-name="${esc(p.name)}">Reset player PIN</button></li>`;
-    }).join('');
-    const classicList = Array.isArray(classic?.players) ? classic.players.map((p, index) => {
-      const tasks = Array.isArray(p.tasks) ? p.tasks.map(t => `${esc(t.text)} (${esc(t.status)})`) : [];
-      const current = classic.phase === 'task' && classic.currentPlayerIndex === index ? classic.currentTask : null;
-      if (current && !p.tasks?.some(t => t.text === current.text && t.status === 'pending')) tasks.push(`${esc(current.text)} (current task)`);
-      return `<li><strong>${esc(p.name)}</strong><span>${tasks.length ? tasks.join('<br>') : 'No tasks yet'}</span></li>`;
-    }).join('') : '';
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Access recorded</span><h1>Admin view</h1><p>Only tasks stored on this phone are shown.</p></div><h2 class="admin-title">Late Arrival</h2><ul class="admin-list">${local || '<li>No arrivals yet.</li>'}</ul><h2 class="admin-title">Rounds game</h2><ul class="admin-list">${classicList || '<li>No round game saved.</li>'}</ul><button class="btn btn-primary btn-lg" data-action="home">Lock and return →</button><button class="text-button close-mission" data-action="change-admin-pin">Change admin PIN</button>`;
+    try {
+      classic = JSON.parse(localStorage.getItem('drinky_state'));
+    } catch (_) {
+      /* No round game saved. */
+    }
+
+    const local = data.arrivals
+      .map((p, index) => {
+        const timePart = p.arrivedAt ? ` · ${esc(p.arrivedAt)}` : '';
+        if (p.invited) {
+          return `<li>
+            <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>Invited</span></div>
+            <span>Playing on their own phone</span>
+            <div class="admin-card-actions">
+              <button type="button" class="text-button danger" data-action="remove-arrival" data-index="${index}">Remove invite</button>
+            </div>
+          </li>`;
+        }
+        const curCard = p.current ? bankMap.get(p.current.id) : null;
+        const curText = curCard
+          ? `Active: ${cardTitle(curCard, p.current.targetTime)}`
+          : 'Waiting to draw next card';
+        const logSummary = (p.completed || []).length
+          ? (p.completed || [])
+              .map(c => {
+                const mc = bankMap.get(c.id);
+                return `${c.outcome === 'done' ? '✓' : '✕'} ${mc ? cardTitle(mc, c.targetTime) : 'Card'}`;
+              })
+              .join(' · ')
+          : 'No completed cards yet';
+        return `<li>
+          <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
+          <span>${esc(curText)}</span>
+          <div class="admin-log-mini">${esc(logSummary)}</div>
+          <div class="admin-card-actions">
+            <button type="button" class="text-button" data-action="reset-player-pin" data-name="${esc(p.name)}">Reset PIN</button>
+            <button type="button" class="text-button danger" data-action="remove-arrival" data-index="${index}">Remove player</button>
+          </div>
+        </li>`;
+      })
+      .join('');
+
+    const classicList = Array.isArray(classic?.players)
+      ? classic.players
+          .map((p, index) => {
+            const tasks = Array.isArray(p.tasks) ? p.tasks.map(t => `${esc(t.text)} (${esc(t.status)})`) : [];
+            const current =
+              classic.phase === 'task' && classic.currentPlayerIndex === index ? classic.currentTask : null;
+            if (current && !p.tasks?.some(t => t.text === current.text && t.status === 'pending')) {
+              tasks.push(`${esc(current.text)} (current task)`);
+            }
+            return `<li><strong>${esc(p.name)}</strong><span>${tasks.length ? tasks.join('<br>') : 'No tasks yet'}</span></li>`;
+          })
+          .join('')
+      : '';
+
+    root.innerHTML = `<div class="day-heading">
+        <span class="eyebrow">Access recorded</span>
+        <h1>Admin view</h1>
+        <p>Only cards and games stored on this phone are shown.</p>
+      </div>
+      <h2 class="admin-title">Late Arrival</h2>
+      <ul class="admin-list">${local || '<li>No arrivals yet.</li>'}</ul>
+      <h2 class="admin-title">Rounds game</h2>
+      <ul class="admin-list">${classicList || '<li>No round game saved.</li>'}</ul>
+      <button type="button" class="btn btn-primary btn-lg" data-action="home">Lock and return →</button>
+      <button type="button" class="text-button close-mission" data-action="change-admin-pin">Change admin PIN</button>`;
     scrollTop();
   }
+
   function changeAdminPin() {
-    root.innerHTML = `<div class="day-heading"><h1>Change admin PIN</h1><p>Choose a new four-digit PIN for this phone.</p></div><form id="change-admin-form"><label class="field-label" for="old-admin-pin">Current PIN</label><input id="old-admin-pin" name="old" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><label class="field-label pin-confirm" for="new-admin-pin">New PIN</label><input id="new-admin-pin" name="new" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><label class="field-label pin-confirm" for="confirm-admin-pin">Confirm new PIN</label><input id="confirm-admin-pin" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><p id="change-admin-error" class="form-message" role="status" hidden></p><button type="submit" class="btn btn-primary btn-lg day-cancel">Save PIN</button><button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="admin-return">Cancel</button></form>`;
+    setBackButtonVisible(false);
+    root.innerHTML = `<div class="day-heading">
+        <h1>Change admin PIN</h1>
+        <p>Choose a new four-digit PIN for this phone.</p>
+      </div>
+      <form id="change-admin-form">
+        <label class="field-label" for="old-admin-pin">Current PIN</label>
+        <input id="old-admin-pin" class="pin-input" name="old" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+        <label class="field-label pin-confirm" for="new-admin-pin">New PIN</label>
+        <input id="new-admin-pin" class="pin-input" name="new" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+        <label class="field-label pin-confirm" for="confirm-admin-pin">Confirm new PIN</label>
+        <input id="confirm-admin-pin" class="pin-input" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+        <p id="change-admin-error" class="form-message" role="status" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg day-cancel">Save PIN</button>
+        <button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="admin-return">Cancel</button>
+      </form>`;
     scrollTop();
   }
+
   function checkPin(form, person, errorId) {
-    const f = new FormData(form), pin = String(f.get('pin') || ''), confirm = String(f.get('confirm') || '');
+    const f = new FormData(form);
+    const pin = String(f.get('pin') || '');
+    const confirm = String(f.get('confirm') || '');
     const error = document.getElementById(errorId);
     const isAdmin = form.id === 'admin-form';
     const existing = isAdmin ? profiles.admin : profiles.players[keyFor(person)];
-    const fail = message => { error.textContent = message; error.hidden = false; return false; };
+    const fail = message => {
+      if (error) {
+        error.textContent = message;
+        error.hidden = false;
+      }
+      return false;
+    };
     if (!/^\d{4}$/.test(pin)) return fail('Enter a four-digit PIN.');
     if (existing && pin !== existing) return fail('That PIN doesn’t match.');
     if (!existing && pin !== confirm) return fail('Those PINs don’t match.');
     if (!existing) {
-      if (isAdmin) profiles.admin = pin; else profiles.players[keyFor(person)] = pin;
+      if (isAdmin) profiles.admin = pin;
+      else profiles.players[keyFor(person)] = pin;
       if (!saveProfiles()) {
-        if (isAdmin) profiles.admin = null; else delete profiles.players[keyFor(person)];
+        if (isAdmin) profiles.admin = null;
+        else delete profiles.players[keyFor(person)];
         return fail('PIN could not be saved on this phone. Check browser storage and try again.');
       }
     }
     return true;
   }
+
+  function confirmTwice(button, promptLabel, onConfirm) {
+    if (button.dataset.armed === '1') {
+      clearTimeout(confirmTimers.get(button));
+      delete button.dataset.armed;
+      onConfirm();
+      return;
+    }
+    button.dataset.armed = '1';
+    const original = button.textContent;
+    button.textContent = promptLabel;
+    button.classList.add('danger');
+    const timer = setTimeout(() => {
+      if (!button.isConnected) return;
+      delete button.dataset.armed;
+      button.textContent = original;
+    }, 4000);
+    confirmTimers.set(button, timer);
+  }
+
+  root.addEventListener('change', e => {
+    if (e.target && e.target.id === 'arrival-time') {
+      const nextTime = normaliseTimeValue(e.target.value);
+      if (nextTime) draft.arrivedAt = nextTime;
+    }
+  });
+
   root.addEventListener('submit', e => {
     const form = e.target;
-    if (!['invite-form','name-form','quiz-pin-form','unlock-form','admin-form','change-admin-form'].includes(form.id)) return;
-    e.preventDefault();
-    if (form.id === 'change-admin-form') {
-      const fields = new FormData(form), old = String(fields.get('old') || ''), next = String(fields.get('new') || ''), confirmPin = String(fields.get('confirm') || ''), error = document.getElementById('change-admin-error');
-      if (old !== profiles.admin || !/^\d{4}$/.test(next) || next !== confirmPin) { error.textContent = 'Check your current PIN and confirm the new four-digit PIN.'; error.hidden = false; return; }
-      profiles.admin = next;
-      if (!saveProfiles()) { profiles.admin = old; error.textContent = 'The new PIN could not be saved.'; error.hidden = false; return; }
-      adminView(); return;
+    if (!['invite-form', 'name-form', 'quiz-pin-form', 'unlock-form', 'admin-form', 'change-admin-form'].includes(form.id)) {
+      return;
     }
-    if (form.id === 'name-form') { startName(String(new FormData(form).get('name') || '')); return; }
-    if (form.id === 'quiz-pin-form') { if (checkPin(form, draft.name, 'quiz-error')) { step = 2; renderQuiz(); } return; }
-    if (form.id === 'unlock-form') { if (checkPin(form, data.arrivals[active].name, 'unlock-error')) reveal(); return; }
+    e.preventDefault();
+
+    if (form.id === 'change-admin-form') {
+      const fields = new FormData(form);
+      const old = String(fields.get('old') || '');
+      const next = String(fields.get('new') || '');
+      const confirmPin = String(fields.get('confirm') || '');
+      const error = document.getElementById('change-admin-error');
+      if (old !== profiles.admin || !/^\d{4}$/.test(next) || next !== confirmPin) {
+        error.textContent = 'Check your current PIN and confirm the new four-digit PIN.';
+        error.hidden = false;
+        return;
+      }
+      profiles.admin = next;
+      if (!saveProfiles()) {
+        profiles.admin = old;
+        error.textContent = 'The new PIN could not be saved.';
+        error.hidden = false;
+        return;
+      }
+      adminView();
+      return;
+    }
+
+    if (form.id === 'name-form') {
+      startName(String(new FormData(form).get('name') || ''));
+      return;
+    }
+
+    if (form.id === 'quiz-pin-form') {
+      if (checkPin(form, draft.name, 'quiz-error')) {
+        draft.pinVerifiedFor = keyFor(draft.name);
+        step = 2;
+        renderQuiz();
+      }
+      return;
+    }
+
+    if (form.id === 'unlock-form') {
+      if (checkPin(form, data.arrivals[active].name, 'unlock-error')) reveal();
+      return;
+    }
+
     if (form.id === 'admin-form') {
       if (!checkPin(form, 'admin', 'admin-error')) return;
       profiles.adminAccesses.push(new Date().toISOString());
-      if (!saveProfiles()) { profiles.adminAccesses.pop(); const error = document.getElementById('admin-error'); error.textContent = 'Cannot record admin access on this phone.'; error.hidden = false; return; }
-      updateAdminStatus(); adminView(); return;
+      if (!saveProfiles()) {
+        profiles.adminAccesses.pop();
+        const error = document.getElementById('admin-error');
+        error.textContent = 'Cannot record admin access on this phone.';
+        error.hidden = false;
+        return;
+      }
+      updateAdminStatus();
+      adminView();
+      return;
     }
-    const name = String(new FormData(form).get('name') || '').trim();
+
+    const formData = new FormData(form);
+    const name = String(formData.get('name') || '').trim().slice(0, 20);
+    const arrivedAt = normaliseTimeValue(String(formData.get('arrivedAt') || '')) || nowTimeValue();
     const error = document.getElementById('invite-error');
-    if (!name || data.arrivals.some(p => keyFor(p.name) === keyFor(name))) { error.textContent = name ? 'That name is already in today’s list.' : 'Enter a name.'; error.hidden = false; return; }
-    data.arrivals.push({ name, invited: true, token: makeToken() }); save(); showInvite(data.arrivals.length - 1);
+    if (!name || data.arrivals.some(p => keyFor(p.name) === keyFor(name))) {
+      error.textContent = name ? 'That name is already in today’s list.' : 'Enter a name.';
+      error.hidden = false;
+      return;
+    }
+    data.arrivals.push({ name, invited: true, token: makeToken(), arrivedAt });
+    save();
+    showInvite(data.arrivals.length - 1);
   });
+
   root.addEventListener('click', e => {
-    const button = e.target.closest('[data-action]'); if (!button) return;
+    const button = e.target.closest('[data-action]');
+    if (!button) return;
     const action = button.dataset.action;
+
     if (action === 'home') home();
-    if (action === 'new') { draft = {}; step = 0; renderQuiz(); }
+    if (action === 'new') {
+      draft = { arrivedAt: guestMode && inviteTimeParam ? inviteTimeParam : nowTimeValue() };
+      if (guestMode && inviteNameParam) {
+        draft.name = inviteNameParam;
+        step = 2;
+      } else {
+        step = 0;
+      }
+      renderQuiz();
+    }
     if (action === 'choose-name') startName(button.dataset.name);
-    if (action === 'quiz-back') { step--; renderQuiz(); }
+    if (action === 'quiz-back') {
+      if (step === 2) {
+        step = 0; // Skip re-entering a just-confirmed PIN when stepping back from Q1.
+      } else {
+        step = Math.max(0, step - 1);
+      }
+      renderQuiz();
+    }
     if (action === 'answer' && step >= 2 && step - 2 < questions.length) {
       draft[questions[step - 2].key] = button.dataset.value;
-      root.querySelectorAll('[data-action="answer"]').forEach(b => { b.disabled = true; });
+      root.querySelectorAll('[data-action="answer"]').forEach(b => {
+        b.disabled = true;
+        b.classList.remove('selected');
+      });
       button.classList.add('selected');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      transitionTimer = setTimeout(() => { if (step === questions.length + 1) finishQuiz(); else { step++; renderQuiz(); } }, reduced ? 0 : 180);
+      transitionTimer = setTimeout(() => {
+        if (step === questions.length + 1) finishQuiz();
+        else {
+          step++;
+          renderQuiz();
+        }
+      }, reduced ? 0 : 160);
     }
     if (action === 'view') unlock(Number(button.dataset.index));
-    if (action === 'guest-view') unlock(0);
+    if (action === 'guest-reveal') {
+      guestRevealed = true;
+      active = 0;
+      reveal();
+    }
     if (action === 'invite-form' && !guestMode) inviteForm();
+    if (action === 'pick-invite-name' && !guestMode) {
+      const input = document.getElementById('invite-name');
+      if (input) {
+        input.value = button.dataset.name || '';
+        input.focus();
+      }
+    }
     if (action === 'invite-view' && !guestMode) showInvite(Number(button.dataset.index));
     if (action === 'admin' && !guestMode) adminGate();
     if (action === 'change-admin-pin' && !guestMode) changeAdminPin();
     if (action === 'admin-return' && !guestMode) adminView();
-    if (action === 'reset-player-pin' && !guestMode && confirm(`Reset ${button.dataset.name}’s PIN on this phone? They’ll choose a new one next time.`)) {
-      delete profiles.players[keyFor(button.dataset.name)]; saveProfiles(); adminView();
+
+    if (action === 'reset-player-pin' && !guestMode) {
+      const targetName = button.dataset.name;
+      confirmTwice(button, `Tap again to reset ${targetName}’s PIN`, () => {
+        delete profiles.players[keyFor(targetName)];
+        saveProfiles();
+        adminView();
+      });
     }
+
+    if (action === 'remove-arrival' && !guestMode) {
+      const idx = Number(button.dataset.index);
+      const target = data.arrivals[idx];
+      if (!target) return;
+      confirmTwice(button, `Tap again to remove ${target.name}`, () => {
+        data.arrivals.splice(idx, 1);
+        save();
+        adminView();
+      });
+    }
+
     if (action === 'share-invite' || action === 'copy-invite') {
-      const input = document.getElementById('invite-link'), message = document.getElementById('share-message');
-      const copy = async () => { try { await navigator.clipboard.writeText(input.value); message.textContent = 'Link copied.'; } catch (_) { input.focus(); input.select(); message.textContent = 'Select and copy the link above.'; } message.hidden = false; };
-      if (action === 'share-invite' && navigator.share) navigator.share({ title: 'The Late Arrival', text: 'Your secret mission awaits.', url: input.value }).catch(error => { if (error.name !== 'AbortError') copy(); }); else copy();
+      const input = document.getElementById('invite-link');
+      const message = document.getElementById('share-message');
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(input.value);
+          message.textContent = 'Link copied.';
+        } catch (_) {
+          input.focus();
+          input.select();
+          message.textContent = 'Select and copy the link above.';
+        }
+        message.hidden = false;
+      };
+      if (action === 'share-invite' && navigator.share) {
+        navigator
+          .share({ title: 'The Late Arrival', text: 'Your secret card awaits.', url: input.value })
+          .catch(error => {
+            if (error.name !== 'AbortError') copy();
+          });
+      } else {
+        copy();
+      }
     }
+
+    if ((action === 'mark-done' || action === 'mark-caught') && data.arrivals[active]) {
+      const p = data.arrivals[active];
+      if (!p.current) return;
+      const card = bankMap.get(p.current.id);
+      const outcome = action === 'mark-done' ? 'done' : 'caught';
+      p.completed = p.completed || [];
+      p.completed.push({
+        id: p.current.id,
+        outcome,
+        ...(p.current.targetTime ? { targetTime: p.current.targetTime } : {}),
+        completedAt: Date.now(),
+        tier: card ? card.tier : getEffectiveTier(currentPosition(), getNailedCount(p)),
+      });
+      p.seenIds = p.seenIds || [];
+      if (!p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
+      p.current = null;
+      p.missionId = null;
+      p.lastOutcome = outcome;
+      p.done = true;
+      save();
+      reveal();
+    }
+
+    if (action === 'draw-next' && data.arrivals[active]) {
+      const p = data.arrivals[active];
+      if (p.current) return reveal();
+      const nailed = getNailedCount(p);
+      const exclude = [...(p.seenIds || []), ...activeIdsOtherThan(active)];
+      const lastCardId = p.completed && p.completed.length ? p.completed[p.completed.length - 1].id : null;
+      const nextCard = choose(p.answers, currentPosition(), exclude, nailed, lastCardId);
+      p.current = makeCardInstance(nextCard);
+      p.seenIds = p.seenIds || [];
+      if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
+      p.missionId = p.current ? p.current.id : null;
+      p.lastOutcome = null;
+      p.done = false;
+      save();
+      reveal();
+    }
+
     if (action === 'swap' && data.arrivals[active]) {
-      const p = data.arrivals[active], m = choose(p.answers, currentPosition(), [...data.arrivals.map(a=>a.missionId), p.missionId]);
-      p.missionId = m.id; p.done = false; save(); reveal();
+      const p = data.arrivals[active];
+      const oldId = p.current ? p.current.id : null;
+      p.seenIds = p.seenIds || [];
+      if (oldId && !p.seenIds.includes(oldId)) p.seenIds.push(oldId);
+      const exclude = [...p.seenIds, ...activeIdsOtherThan(active)];
+      const nextCard = choose(p.answers, currentPosition(), exclude, getNailedCount(p), oldId);
+      p.current = makeCardInstance(nextCard);
+      if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
+      p.missionId = p.current ? p.current.id : null;
+      p.done = false;
+      save();
+      reveal();
     }
-    if (action === 'reset' && confirm('Start a new day? This removes the arrivals and missions from this phone. PINs and the admin access record stay.')) { data = { arrivals: [] }; save(); home(); }
+
+    if (action === 'reset') {
+      confirmTwice(button, 'Tap again to clear today’s arrivals', () => {
+        data = { arrivals: [] };
+        save();
+        home();
+      });
+    }
   });
-  document.getElementById('open-day').addEventListener('click', () => { window.dispatchEvent(new Event('drinky:day-open')); home(); });
-  document.getElementById('open-day-admin').addEventListener('click', () => { window.dispatchEvent(new Event('drinky:day-open')); adminGate(); });
-  document.getElementById('day-back').addEventListener('click', () => { clearTimeout(transitionTimer); root.innerHTML=''; window.dispatchEvent(new Event('drinky:day-close')); });
+
+  document.getElementById('open-day').addEventListener('click', () => {
+    window.dispatchEvent(new Event('drinky:day-open'));
+    home();
+  });
+  document.getElementById('open-day-admin').addEventListener('click', () => {
+    window.dispatchEvent(new Event('drinky:day-open'));
+    adminGate();
+  });
+  document.getElementById('day-back').addEventListener('click', () => {
+    clearTimeout(transitionTimer);
+    root.innerHTML = '';
+    window.dispatchEvent(new Event('drinky:day-close'));
+  });
+
   updateAdminStatus();
-  if (guestMode) { window.dispatchEvent(new Event('drinky:day-open')); document.getElementById('day-back').hidden = true; home(); }
+  if (guestMode) {
+    window.dispatchEvent(new Event('drinky:day-open'));
+    setBackButtonVisible(false);
+    home();
+  }
 })();

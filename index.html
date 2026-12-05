@@ -3,78 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=5">
-  <meta name="theme-color" content="#0f0c29">
+  <meta name="theme-color" content="#11100f">
+  <meta name="description" content="Pub and matchday party games for mates — escalating secret words, timed cues, and pass-the-phone rounds. No account needed.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Drinky 🍻</title>
+  <title>Drinky — Pub &amp; Matchday Party Games</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <!-- Floating Emoji Container -->
   <div id="emoji-container" aria-hidden="true"></div>
-  <!-- Confetti Container -->
   <div id="confetti-container" aria-hidden="true"></div>
 
-  <!-- ==================== SETUP SCREEN ==================== -->
+  <!-- ==================== HOME LAUNCHER ==================== -->
   <section id="screen-setup" class="screen active">
-    <div class="screen-content">
-      <div class="logo-area">
-        <h1 class="logo">🍻 Drinky</h1>
+    <div class="screen-content home-content">
+      <header class="logo-area">
+        <span class="eyebrow">Pub &amp; Matchday Games</span>
+        <h1 class="logo">Drinky</h1>
         <p class="tagline">Good company. Questionable missions.</p>
+      </header>
+
+      <article class="card surface day-intro">
+        <span class="eyebrow">All-day game</span>
+        <h2>The Late Arrival</h2>
+        <p>Turn up, answer five quick questions, and slip secret words or timed cues into the day. The later you arrive, the harder it gets.</p>
+        <button type="button" id="open-day" class="btn btn-primary btn-lg">Play The Late Arrival →</button>
+        <p class="day-small">Share one phone or send private links · No account needed</p>
+      </article>
+
+      <article class="card surface rounds-launcher">
+        <span class="eyebrow">Pass-the-phone</span>
+        <h2>Play in Rounds</h2>
+        <p class="rounds-desc">Flip cards around the table, hide secret missions in your PIN-locked Task Hub, and track sips on the board.</p>
+        <div class="rounds-actions">
+          <button type="button" id="resume-classic" class="btn btn-primary btn-lg" hidden>Resume your game →</button>
+          <button type="button" id="open-rounds-setup" class="btn btn-ghost btn-lg">Set up a rounds game →</button>
+        </div>
+      </article>
+
+      <footer class="admin-home">
+        <button type="button" id="open-day-admin" class="text-button">Host admin</button>
+        <p class="day-small" id="admin-access-status" aria-live="polite"></p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== ROUNDS SETUP SCREEN ==================== -->
+  <section id="screen-rounds-setup" class="screen">
+    <div class="screen-content">
+      <button type="button" id="rounds-setup-back" class="text-button back-link">← All games</button>
+      <div class="screen-header">
+        <span class="eyebrow">Pass-the-phone</span>
+        <h2 class="screen-title left">Rounds Setup</h2>
       </div>
 
-      <div class="card glass day-intro">
-        <span class="eyebrow">A game for the whole day</span>
-        <h2>🍻 The Late Arrival</h2>
-        <p>Arrive, answer five quick questions and get a secret mission. The later you arrive, the trickier it gets.</p>
-        <button type="button" id="open-day" class="btn btn-primary btn-lg">Play The Late Arrival →</button>
-        <p class="day-small">Share one phone or invite friends · No account needed</p>
-        <div class="admin-home"><button type="button" id="open-day-admin" class="text-button">Admin</button><p class="day-small" id="admin-access-status" aria-live="polite"></p></div>
-      </div>
-      <div class="section-divider"><span>Or play together in rounds</span></div>
-      <button type="button" id="resume-classic" class="btn btn-ghost btn-lg" hidden>Resume your game →</button>
-      <div class="card glass">
+      <div class="card surface">
         <h2>Add Players</h2>
-        <p class="day-small">Choose a player, then enter their PIN.</p>
+        <p class="day-small flush-top">Tap a regular or enter a name, then set a 4-digit PIN.</p>
         <div id="classic-defaults" class="default-players" aria-label="Suggested players"></div>
         <div class="input-row">
           <label class="sr-only" for="player-name">Player name</label>
           <input type="text" id="player-name" placeholder="Player name" maxlength="20" autocomplete="off" aria-label="Player name">
-          <label class="sr-only" for="player-passcode">Three-digit player PIN</label>
-          <input type="tel" id="player-passcode" placeholder="3-digit PIN" maxlength="3" pattern="[0-9]{3}" inputmode="numeric" autocomplete="off" aria-label="Three-digit player PIN">
+          <label class="sr-only" for="player-passcode">Four-digit player PIN</label>
+          <input type="password" id="player-passcode" placeholder="4 digits" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" aria-label="Four-digit player PIN">
           <button type="button" id="btn-add-player" class="btn btn-accent" aria-label="Add player">+</button>
         </div>
         <p id="setup-message" class="form-message" role="status" aria-live="polite" hidden></p>
         <ul id="player-list" class="player-list"></ul>
       </div>
 
-      <div class="card glass">
+      <div class="card surface">
         <h2>Settings</h2>
         <div class="setting-group">
           <label>Difficulty</label>
           <div class="pill-group" id="difficulty-pills">
-            <button type="button" class="pill active" data-value="easy" aria-pressed="true">😊 Easy</button>
-            <button type="button" class="pill" data-value="medium" aria-pressed="false">😏 Medium</button>
-            <button type="button" class="pill" data-value="hard" aria-pressed="false">🔥 Hard</button>
-            <button type="button" class="pill" data-value="extreme" aria-pressed="false">💀 Extreme</button>
+            <button type="button" class="pill active" data-value="easy" aria-pressed="true">Easy</button>
+            <button type="button" class="pill" data-value="medium" aria-pressed="false">Medium</button>
+            <button type="button" class="pill" data-value="hard" aria-pressed="false">Hard</button>
+            <button type="button" class="pill" data-value="extreme" aria-pressed="false">Extreme</button>
           </div>
         </div>
         <div class="setting-group">
           <label>Adventurousness</label>
           <div class="pill-group" id="adventure-pills">
-            <button type="button" class="pill active" data-value="mild" aria-pressed="true">🌸 Mild</button>
-            <button type="button" class="pill" data-value="spicy" aria-pressed="false">🌶️ Spicy</button>
-            <button type="button" class="pill" data-value="wild" aria-pressed="false">🤪 Wild</button>
+            <button type="button" class="pill active" data-value="mild" aria-pressed="true">Mild</button>
+            <button type="button" class="pill" data-value="spicy" aria-pressed="false">Spicy</button>
+            <button type="button" class="pill" data-value="wild" aria-pressed="false">Wild</button>
           </div>
         </div>
-        <p class="settings-note">Designed for pubs, parks and city walks. Stay in safe areas, ask before taking photos, and swap any sip for water.</p>
+        <p class="settings-note">Built for pubs, parks and city walks. Stay in safe areas, ask before taking photos, and swap any sip for water.</p>
       </div>
 
       <button type="button" id="btn-start-game" class="btn btn-primary btn-lg" disabled>
-        Start Game 🎉
+        Start Game →
       </button>
     </div>
   </section>
@@ -84,9 +108,9 @@
     <div class="screen-content">
       <!-- Pass Phone Sub-screen -->
       <div id="game-pass" class="game-phase">
-        <div class="pass-phone-card glass">
-          <div class="pass-emoji">📱</div>
-          <h2>Pass the phone to</h2>
+        <div class="pass-phone-card surface">
+          <span class="eyebrow">Pass the phone</span>
+          <h2>Hand over to</h2>
           <p class="player-highlight" id="pass-player-name"></p>
           <button type="button" id="btn-im-player" class="btn btn-primary btn-lg" aria-label="Confirm player"></button>
         </div>
@@ -95,17 +119,20 @@
       <!-- Task Reveal Sub-screen -->
       <div id="game-task" class="game-phase" style="display:none;">
         <div class="task-card-wrapper">
-          <div class="task-card glass" id="task-card" role="button" tabindex="0" aria-label="Reveal task">
+          <div class="task-card" id="task-card" role="button" tabindex="0" aria-label="Reveal task">
             <div class="task-card-inner">
-              <!-- Card Front (tap to reveal) -->
-              <div class="task-card-front">
+              <div class="task-card-front surface">
                 <div class="card-front-content">
-                  <span class="tap-emoji">🃏</span>
+                  <div class="card-seal" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="4" y="2" width="16" height="20" rx="3"/>
+                      <path d="M9 9h6M9 13h6M9 17h3"/>
+                    </svg>
+                  </div>
                   <p>Make sure only you can see, then tap to reveal.</p>
                 </div>
               </div>
-              <!-- Card Back (task) -->
-              <div class="task-card-back">
+              <div class="task-card-back surface">
                 <div class="task-badge" id="task-badge"></div>
                 <p class="task-text" id="task-text" aria-live="polite"></p>
                 <div class="task-instruction" id="task-instruction"></div>
@@ -115,18 +142,20 @@
           </div>
         </div>
         <div class="task-actions" id="task-actions" style="display:none;">
-          <button type="button" id="btn-keep" class="btn btn-primary" style="display:none;">🔒 Keep for later</button>
-          <button type="button" id="btn-done" class="btn btn-success">✅ Done!</button>
-          <button type="button" id="btn-skip" class="btn btn-ghost">⏭️ Skip</button>
+          <button type="button" id="btn-keep" class="btn btn-primary" style="display:none;">Keep for later</button>
+          <button type="button" id="btn-done" class="btn btn-success">Done</button>
+          <button type="button" id="btn-took-sips" class="btn btn-danger-soft" style="display:none;">Took sips</button>
+          <button type="button" id="btn-skip" class="btn btn-ghost">Skip</button>
         </div>
       </div>
 
       <!-- Round summary -->
       <div id="game-round-summary" class="game-phase" style="display:none;">
-        <div class="card glass round-summary">
-          <h2>🎊 Round Complete!</h2>
+        <div class="card surface round-summary">
+          <span class="eyebrow">Round Complete</span>
+          <h2 id="round-summary-heading">Standings</h2>
           <p id="round-summary-text"></p>
-          <button type="button" id="btn-next-round" class="btn btn-primary btn-lg">Next Round ➡️</button>
+          <button type="button" id="btn-next-round" class="btn btn-primary btn-lg">Next Round →</button>
         </div>
       </div>
     </div>
@@ -135,29 +164,33 @@
   <!-- ==================== TASK HUB SCREEN ==================== -->
   <section id="screen-taskhub" class="screen">
     <div class="screen-content">
-      <h2 class="screen-title">🔐 Task Hub</h2>
-      <div class="card glass" id="taskhub-login">
-        <p>Enter your 3-digit passcode to view your tasks</p>
+      <div class="screen-header">
+        <span class="eyebrow">Private locker</span>
+        <h2 class="screen-title left">Task Hub</h2>
+      </div>
+      <div class="card surface" id="taskhub-login">
+        <p class="hub-prompt">Select your name, then enter your PIN to view your missions.</p>
+        <div id="taskhub-players" class="default-players" aria-label="Choose player"></div>
         <div class="passcode-input-row">
-          <label class="sr-only" for="taskhub-passcode">Three-digit player PIN</label>
-          <input type="tel" id="taskhub-passcode" placeholder="PIN" maxlength="3" pattern="[0-9]{3}" inputmode="numeric" autocomplete="off" aria-label="Three-digit player PIN">
-          <button type="button" id="btn-taskhub-login" class="btn btn-accent">Unlock 🔓</button>
+          <label class="sr-only" for="taskhub-passcode">Player PIN</label>
+          <input type="password" id="taskhub-passcode" class="pin-input" placeholder="PIN" maxlength="4" pattern="[0-9]{3,4}" inputmode="numeric" autocomplete="off" aria-label="Player PIN">
+          <button type="button" id="btn-taskhub-login" class="btn btn-primary">Unlock</button>
         </div>
         <p id="taskhub-message" class="form-message" role="status" aria-live="polite" hidden></p>
       </div>
       <div id="taskhub-content" style="display:none;">
         <h3 id="taskhub-player-name">Player Tasks</h3>
-        <div id="taskhub-missions-pending" class="card glass">
-          <h4>🤫 Secret Missions</h4>
+        <div id="taskhub-missions-pending" class="card surface">
+          <h4>Secret Missions</h4>
           <ul id="taskhub-pending-list" class="task-list"></ul>
-          <p class="empty-msg" id="pending-empty" style="display:none;">No secret missions yet!</p>
+          <p class="empty-msg" id="pending-empty" style="display:none;">No secret missions waiting.</p>
         </div>
-        <div id="taskhub-missions-done" class="card glass">
-          <h4>✅ Completed Tasks</h4>
+        <div id="taskhub-missions-done" class="card surface">
+          <h4>Completed Tasks</h4>
           <ul id="taskhub-done-list" class="task-list"></ul>
-          <p class="empty-msg" id="done-empty" style="display:none;">No completed tasks yet!</p>
+          <p class="empty-msg" id="done-empty" style="display:none;">No completed tasks yet.</p>
         </div>
-        <button type="button" id="btn-taskhub-logout" class="btn btn-ghost">Lock 🔒</button>
+        <button type="button" id="btn-taskhub-logout" class="btn btn-ghost">Lock Hub</button>
       </div>
     </div>
   </section>
@@ -165,31 +198,54 @@
   <!-- ==================== LEADERBOARD SCREEN ==================== -->
   <section id="screen-leaderboard" class="screen">
     <div class="screen-content">
-      <h2 class="screen-title">🏆 Leaderboard</h2>
+      <div class="screen-header">
+        <span class="eyebrow">Matchday table</span>
+        <h2 class="screen-title left">Leaderboard</h2>
+      </div>
       <div id="leaderboard-list" class="leaderboard-list"></div>
     </div>
   </section>
 
+  <!-- ==================== THE LATE ARRIVAL SCREEN ==================== -->
   <section id="screen-day" class="screen">
     <div class="screen-content day-content">
-      <button type="button" id="day-back" class="text-button">← All games</button>
+      <button type="button" id="day-back" class="text-button back-link">← All games</button>
       <div id="day-app"></div>
     </div>
   </section>
 
   <!-- ==================== BOTTOM NAV ==================== -->
-  <nav id="bottom-nav" class="bottom-nav" style="display:none;">
-    <button type="button" id="classic-home" class="nav-btn"><span class="nav-icon">⌂</span><span class="nav-label">Games</span></button>
+  <nav id="bottom-nav" class="bottom-nav" style="display:none;" aria-label="Game navigation">
+    <button type="button" id="classic-home" class="nav-btn">
+      <span class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>
+        </svg>
+      </span>
+      <span class="nav-label">Games</span>
+    </button>
     <button type="button" class="nav-btn active" data-screen="screen-game">
-      <span class="nav-icon">🎮</span>
+      <span class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8.5 9h7M8.5 13h4"/>
+        </svg>
+      </span>
       <span class="nav-label">Game</span>
     </button>
     <button type="button" class="nav-btn" data-screen="screen-taskhub">
-      <span class="nav-icon">🔐</span>
-      <span class="nav-label">Task Hub</span>
+      <span class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+      </span>
+      <span class="nav-label">Hub</span>
     </button>
     <button type="button" class="nav-btn" data-screen="screen-leaderboard">
-      <span class="nav-icon">🏆</span>
+      <span class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 21h8M12 17v4M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3"/>
+        </svg>
+      </span>
       <span class="nav-label">Board</span>
     </button>
   </nav>

@@ -1,162 +1,151 @@
 /* ============================================================
-   DRINKY – Application Logic
+   DRINKY — Rounds Game Application Logic
    ============================================================ */
 
 (function () {
   'use strict';
 
   // ─── Task Library ───────────────────────────────────────────
-  // Each task: { text, type ('read'|'secret'), difficulty[], adventure[], category, drinks }
-  // Public-friendly by default: no strangers, private data, or risky movement required.
+  // Each task: { text, type ('read'|'secret'), difficulty[], adventure[], category, drinks, drinkMode? ('always'|'penalty') }
+  // Public-friendly by default: grounded in pubs, matchdays, food & city walks.
   const TASK_LIBRARY = [
     // ── EASY / MILD ──
-    { text: "Take 1 sip of your drink or water, then give a one-word toast to the group.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "drink", drinks: 1 },
+    { text: "Take 1 sip of your drink or water, then give a one-word toast to the table.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "drink", drinks: 1 },
     { text: "Give a genuine compliment to someone in your group.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "social", drinks: 0 },
     { text: "Spot a colour worn by three people in your group and call it out.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "group", drinks: 0 },
-    { text: "Tell the group your current mood using one emoji, then explain it in one sentence.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "truth", drinks: 0 },
-    { text: "Name 3 pizza toppings in 5 seconds. If you miss, take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "category", drinks: 1 },
-    { text: "Without anyone noticing, give a thumbs-up to someone in your group and see if they spot it within 2 rounds.", type: "secret", difficulty: ["easy"], adventure: ["mild"], category: "secret", drinks: 0 },
-    { text: "Take a group photo with a silly pose, only if everyone agrees; otherwise do the pose without a photo.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "social", drinks: 0 },
-    { text: "If you have a pet, share its funniest habit; otherwise invent a pet name for tonight.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "group", drinks: 0 },
+    { text: "Sum up your current mood in one word, then explain it in one sentence.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "truth", drinks: 0 },
+    { text: "Name 3 pizza toppings in 5 seconds. If you miss, take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "category", drinks: 1, drinkMode: "penalty" },
+    { text: "Without anyone noticing, give a thumbs-up to someone at the table and see if they spot it within 2 rounds.", type: "secret", difficulty: ["easy"], adventure: ["mild"], category: "secret", drinks: 0 },
+    { text: "Take a group photo with a silly pose if everyone wants in; otherwise just hold the pose for five seconds.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "social", drinks: 0 },
+    { text: "If you have a pet, share its funniest habit; otherwise invent a pub nickname for tonight.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "group", drinks: 0 },
     { text: "Tell the group your go-to karaoke song and sing one line if you feel like it.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "truth", drinks: 0 },
-    { text: "Pick the most colourful outfit in your group; that player chooses the next group emoji.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "social", drinks: 0 },
-    { text: "Name a country beginning with 'B' in 5 seconds. If you miss, take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "category", drinks: 1 },
-    { text: "Without anyone noticing, wave to someone in your group and see if they wave back.", type: "secret", difficulty: ["easy"], adventure: ["mild"], category: "secret", drinks: 0 },
+    { text: "Pick the best coat or jumper at the table; that player sets the next round’s group toast.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "social", drinks: 0 },
+    { text: "Name a country beginning with 'B' in 5 seconds. If you miss, take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "category", drinks: 1, drinkMode: "penalty" },
+    { text: "Without anyone noticing, give a small wave to someone in the group and see if they wave back.", type: "secret", difficulty: ["easy"], adventure: ["mild"], category: "secret", drinks: 0 },
 
     // ── EASY / SPICY ──
-    { text: "Tell the group a harmless nickname you have had, or invent one for tonight.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "truth", drinks: 0 },
-    { text: "If you have ever taken a wrong turn on a night out, take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "group", drinks: 1 },
-    { text: "Give the player on your right a friendly wave or secret handshake, only if they are happy to join in, then take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "dare", drinks: 1 },
-    { text: "Without anyone noticing, compliment someone's shoes before the next round.", type: "secret", difficulty: ["easy"], adventure: ["spicy"], category: "secret", drinks: 0 },
-    { text: "Name 3 cities you would visit tomorrow in 5 seconds. If you miss, take 2 sips.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "category", drinks: 2 },
+    { text: "Tell the group a harmless nickname you’ve had, or invent one for tonight.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "truth", drinks: 0 },
+    { text: "If you’ve ever taken a wrong turn on a night out, take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "group", drinks: 1, drinkMode: "penalty" },
+    { text: "Invent a quick handshake with the player on your right if they’re up for it, then take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "dare", drinks: 1 },
+    { text: "Without anyone noticing, compliment someone’s shoes or jacket before the next round.", type: "secret", difficulty: ["easy"], adventure: ["spicy"], category: "secret", drinks: 0 },
+    { text: "Name 3 cities you’d visit tomorrow in 5 seconds. If you miss, take 2 sips.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "category", drinks: 2, drinkMode: "penalty" },
 
     // ── EASY / WILD ──
-    { text: "Do your best celebrity impression as if they are narrating the place you are in. If nobody guesses, take 2 sips.", type: "read", difficulty: ["easy"], adventure: ["wild"], category: "dare", drinks: 2 },
-    { text: "Tell the group a funny, harmless excuse you have used, or invent one.", type: "read", difficulty: ["easy"], adventure: ["wild"], category: "truth", drinks: 0 },
-    { text: "Without anyone noticing, change your pose when nobody is looking and see who notices before the next round.", type: "secret", difficulty: ["easy"], adventure: ["wild"], category: "secret", drinks: 0 },
+    { text: "Do a celebrity impression as if they’re narrating this exact pub. If nobody guesses who, take 2 sips.", type: "read", difficulty: ["easy"], adventure: ["wild"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Tell the group the most ridiculous harmless excuse you’ve used to be late, or invent one.", type: "read", difficulty: ["easy"], adventure: ["wild"], category: "truth", drinks: 0 },
+    { text: "Without anyone noticing, change your seating pose completely when nobody’s looking and see who spots it first.", type: "secret", difficulty: ["easy"], adventure: ["wild"], category: "secret", drinks: 0 },
 
     // ── MEDIUM / MILD ──
-    { text: "Choose a visible object as the group's mascot, give it a name, and take 1 sip.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "drink", drinks: 1 },
-    { text: "Play rock-paper-scissors with another player, then take 1 sip and congratulate the winner.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "group", drinks: 1 },
-    { text: "Tell a dad joke. If nobody laughs, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "dare", drinks: 2 },
-    { text: "Name 5 types of cheese in 10 seconds — fail and drink!", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "category", drinks: 2 },
-    { text: "Vote for the player most likely to lead a spontaneous adventure; they choose the next group pose.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "social", drinks: 0 },
-    { text: "Without anyone noticing, start a quiet coordinated wave within 2 rounds.", type: "secret", difficulty: ["medium"], adventure: ["mild"], category: "secret", drinks: 0 },
-    { text: "Choose a visible landmark or object and give it a dramatic 10-second tour. Take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "group", drinks: 2 },
-    { text: "Name 5 Marvel characters in 10 seconds — fail and drink!", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "category", drinks: 2 },
-    { text: "Swap a harmless accessory, such as a hat, scarf, or sunglasses, with a willing player for one round; otherwise invent a matching pose.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "dare", drinks: 0 },
-    { text: "Take 1 sip while holding eye contact with the player across from you, if comfortable; otherwise hold a dramatic pose.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "group", drinks: 1 },
+    { text: "Choose a visible object at the table as the group’s mascot, name it, and take 1 sip.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "drink", drinks: 1 },
+    { text: "Play rock-paper-scissors with another player; loser takes 1 sip.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "group", drinks: 1, drinkMode: "penalty" },
+    { text: "Tell a dad joke. If nobody laughs, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Name 5 types of cheese in 10 seconds — fail and take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "category", drinks: 2, drinkMode: "penalty" },
+    { text: "Vote for the player most likely to detour the night to a completely random pub; they pick the next toast.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "social", drinks: 0 },
+    { text: "Without anyone noticing, start a quiet nod or table tap and see who joins in within 2 rounds.", type: "secret", difficulty: ["medium"], adventure: ["mild"], category: "secret", drinks: 0 },
+    { text: "Pick a visible landmark or pub sign and give it a dramatic 10-second tour. Take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "group", drinks: 2 },
+    { text: "Name 5 Premier League clubs in 10 seconds — fail and take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "category", drinks: 2, drinkMode: "penalty" },
+    { text: "Swap a hat, scarf, or sunglasses with a willing player for one round; otherwise hold a matching pose.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "dare", drinks: 0 },
+    { text: "Take 1 sip while holding eye contact with the player across from you.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "group", drinks: 1 },
     { text: "Without anyone noticing, touch your nose 3 times before the next round.", type: "secret", difficulty: ["medium"], adventure: ["mild"], category: "secret", drinks: 0 },
 
     // ── MEDIUM / SPICY ──
-    { text: "Describe the last photo you took without showing it; keep it non-private and let the group guess what it is.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "truth", drinks: 0 },
-    { text: "If you have ever explored a new town or neighbourhood, take up to 3 sips or choose water.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "drink", drinks: 3 },
-    { text: "Hold a statue pose for 10 seconds in a clear, safe spot, or take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "dare", drinks: 2 },
-    { text: "Without anyone noticing, get someone to say the word 'drink'.", type: "secret", difficulty: ["medium"], adventure: ["spicy"], category: "secret", drinks: 0 },
-    { text: "Name 5 things you would pack for a weekend adventure in 10 seconds. If you miss, take 3 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "category", drinks: 3 },
-    { text: "If you have ever made friends while out, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "group", drinks: 2 },
-    { text: "Describe your ideal last-minute day trip in 15 seconds.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "truth", drinks: 0 },
-    { text: "Make up a haiku about the person to your right — or drink!", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "dare", drinks: 2 },
+    { text: "Describe the last non-private photo you took without showing it and let the group guess what it is.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "truth", drinks: 0 },
+    { text: "If you’ve ever wandered into the wrong pub or wrong end of town, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "drink", drinks: 2, drinkMode: "penalty" },
+    { text: "Hold a statue pose for 10 seconds in your seat or clear spot, or take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Without anyone noticing, get someone to say the word ‘pint’ or ‘drink’.", type: "secret", difficulty: ["medium"], adventure: ["spicy"], category: "secret", drinks: 0 },
+    { text: "Name 5 things you’d pack for a weekend away in 10 seconds. If you miss, take 3 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "category", drinks: 3, drinkMode: "penalty" },
+    { text: "If you’ve ever made friends in a bar queue, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "group", drinks: 2, drinkMode: "penalty" },
+    { text: "Pitch your ideal winter pub meal in 15 seconds with total passion.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "truth", drinks: 0 },
+    { text: "Make up a haiku about the person to your right — or take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "dare", drinks: 2, drinkMode: "penalty" },
 
     // ── MEDIUM / WILD ──
-    { text: "Take a group photo with an interesting background, only with everyone's consent and without including strangers.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "dare", drinks: 0 },
-    { text: "Without anyone noticing, narrate the next 30 seconds like a nature documentary.", type: "secret", difficulty: ["medium"], adventure: ["wild"], category: "secret", drinks: 0 },
-    { text: "Perform 10 seconds of a song, beatbox, or rhythm. You may choose up to 3 sips instead.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "dare", drinks: 3 },
-    { text: "Share a harmless random fact about yourself that the group would not guess.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "truth", drinks: 0 },
-    { text: "If you have been on an unplanned adventure this year, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "group", drinks: 2 },
+    { text: "Without anyone noticing, narrate 20 seconds of table chat like a nature documentary.", type: "secret", difficulty: ["medium"], adventure: ["wild"], category: "secret", drinks: 0 },
+    { text: "Hum or beatbox 10 seconds of a matchday anthem for the table to guess, or take 3 sips.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "dare", drinks: 3, drinkMode: "penalty" },
+    { text: "Share a harmless random fact about yourself that nobody at the table knows.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "truth", drinks: 0 },
+    { text: "If you’ve ended up on an unplanned late night this year, take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["wild"], category: "group", drinks: 2, drinkMode: "penalty" },
 
     // ── HARD / MILD ──
-    { text: "Take 3 sips or water, then give a visible landmark a heroic name.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "drink", drinks: 3 },
-    { text: "Name 7 cities in 15 seconds. Take 1 sip for each missing answer, maximum 3.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "category", drinks: 3 },
-    { text: "Don't smile for the next 2 minutes — if you do, take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "dare", drinks: 3 },
+    { text: "Take 3 sips or water, then give the nearest pub fixture or TV screen a heroic title.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "drink", drinks: 3 },
+    { text: "Name 7 cities in 15 seconds. Take 1 sip for each miss, maximum 3.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "category", drinks: 3, drinkMode: "penalty" },
+    { text: "Keep a straight face for the next 2 minutes — if you smile, take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "dare", drinks: 3, drinkMode: "penalty" },
     { text: "Without anyone noticing, get two willing players to high-five before the next round.", type: "secret", difficulty: ["hard"], adventure: ["mild"], category: "secret", drinks: 0 },
-    { text: "Speak in only questions for the next round. Break it? 2 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "dare", drinks: 2 },
-    { text: "Hold a silent statue pose for 20 seconds. If you move, take 2 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "group", drinks: 2 },
-    { text: "Name 5 songs by the same artist in 10 seconds — fail and drink 3!", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "category", drinks: 3 },
+    { text: "Speak only in questions until your next turn. Slip up? Take 2 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Hold a silent statue pose for 20 seconds. If you move, take 2 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "group", drinks: 2, drinkMode: "penalty" },
+    { text: "Name 5 songs by the same artist in 10 seconds — fail and take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "category", drinks: 3, drinkMode: "penalty" },
 
     // ── HARD / SPICY ──
-    { text: "Take up to 3 sips or choose water, then give a one-line toast to tonight's adventure.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "drink", drinks: 3 },
-    { text: "Tell the group about a funny wrong turn or travel mishap; make one up if you prefer.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "truth", drinks: 0 },
-    { text: "Without anyone noticing, get someone to use the word 'legendary' without asking them to say it.", type: "secret", difficulty: ["hard"], adventure: ["spicy"], category: "secret", drinks: 0 },
-    { text: "Send a 5-second voice note to a friend saying 'Cheers from us', only if you want to; otherwise perform the greeting to the group.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "dare", drinks: 0 },
-    { text: "Vote for the player most likely to discover a hidden gem; they choose the next group pose.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "group", drinks: 0 },
-    { text: "Dance for 15 seconds, mime it, or take up to 3 sips.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "dare", drinks: 3 },
-    { text: "Name 5 landmarks you would like to visit in 10 seconds. If you miss, take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "category", drinks: 3 },
-    { text: "Without anyone noticing, propose a toast that includes the word 'legendary'.", type: "secret", difficulty: ["hard"], adventure: ["spicy"], category: "secret", drinks: 0 },
+    { text: "Take up to 3 sips, then deliver a one-line halftime pep talk to the table.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "drink", drinks: 3 },
+    { text: "Tell the group about your worst cold-weather travel mishap, or invent a believable one.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "truth", drinks: 0 },
+    { text: "Without anyone noticing, propose a toast that includes the word ‘legendary’.", type: "secret", difficulty: ["hard"], adventure: ["spicy"], category: "secret", drinks: 0 },
+    { text: "Send a 5-second voice note to a mate not here saying ‘Cheers from us’ (or perform it dramatically to the table).", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "dare", drinks: 0 },
+    { text: "Vote for who takes the longest to order food; they pick the table’s next snack or drink round.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "group", drinks: 0 },
+    { text: "Do a 15-second mime of braving freezing wind to get into the pub, or take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "dare", drinks: 3, drinkMode: "penalty" },
+    { text: "Name 5 stadium names in 10 seconds. If you miss, take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["spicy"], category: "category", drinks: 3, drinkMode: "penalty" },
 
     // ── HARD / WILD ──
-    { text: "Take a group photo with a landmark or interesting background, only with consent and no strangers in frame.", type: "read", difficulty: ["hard"], adventure: ["wild"], category: "dare", drinks: 0 },
-    { text: "Show the group a favourite non-private photo from today, or describe it instead.", type: "read", difficulty: ["hard"], adventure: ["wild"], category: "truth", drinks: 0 },
-    { text: "Without anyone noticing, get someone to notice a safe, visible landmark without pointing directly at it.", type: "secret", difficulty: ["hard"], adventure: ["wild"], category: "secret", drinks: 0 },
-    { text: "Swap a hat, sunglasses, or other harmless accessory with a willing player for one round; otherwise invent a matching pose.", type: "read", difficulty: ["hard"], adventure: ["wild"], category: "dare", drinks: 0 },
-    { text: "Do a 10-second animal mime; if the group cannot guess it, take 2 sips.", type: "read", difficulty: ["hard"], adventure: ["wild"], category: "group", drinks: 2 },
+    { text: "Show your favourite non-private photo from today, or describe it vividly without showing.", type: "read", difficulty: ["hard"], adventure: ["wild"], category: "truth", drinks: 0 },
+    { text: "Without anyone noticing, get someone to look at or point out a visible pub feature without pointing at it.", type: "secret", difficulty: ["hard"], adventure: ["wild"], category: "secret", drinks: 0 },
+    { text: "Do a 10-second animal mime; if the group can’t guess it, take 2 sips.", type: "read", difficulty: ["hard"], adventure: ["wild"], category: "group", drinks: 2, drinkMode: "penalty" },
 
     // ── EXTREME / MILD ──
-    { text: "Take up to 3 sips or choose water, then give a 20-second walking-tour narration from where you are standing.", type: "read", difficulty: ["extreme"], adventure: ["mild"], category: "drink", drinks: 3 },
-    { text: "Name 10 places or landmarks in 20 seconds. Take 1 sip per miss, maximum 3.", type: "read", difficulty: ["extreme"], adventure: ["mild"], category: "category", drinks: 3 },
-    { text: "Avoid one common word chosen by the group for the next 3 rounds; each slip is 1 sip.", type: "read", difficulty: ["extreme"], adventure: ["mild"], category: "dare", drinks: 1 },
-    { text: "Without anyone noticing, get everyone to point at the same safe, visible object without saying its name.", type: "secret", difficulty: ["extreme"], adventure: ["mild"], category: "secret", drinks: 0 },
+    { text: "Take 3 sips, then deliver a 20-second architectural walking-tour narration from your seat.", type: "read", difficulty: ["extreme"], adventure: ["mild"], category: "drink", drinks: 3 },
+    { text: "Name 10 pubs, cities, or landmarks in 20 seconds. Take 3 sips if you run dry.", type: "read", difficulty: ["extreme"], adventure: ["mild"], category: "category", drinks: 3, drinkMode: "penalty" },
+    { text: "Avoid one common word chosen by the table for the next 3 rounds; if you slip up, take 2 sips.", type: "read", difficulty: ["extreme"], adventure: ["mild"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Without anyone noticing, get three players looking at the same object at once without saying its name.", type: "secret", difficulty: ["extreme"], adventure: ["mild"], category: "secret", drinks: 0 },
 
     // ── EXTREME / SPICY ──
-    { text: "Take up to 3 sips or choose water, then give the group a harmless 10-second challenge.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "drink", drinks: 3 },
-    { text: "Share an unusual but non-private skill or fact; if you have none, invent a stage name.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "truth", drinks: 0 },
-    { text: "Without anyone noticing, make someone laugh using only a mime.", type: "secret", difficulty: ["extreme"], adventure: ["spicy"], category: "secret", drinks: 0 },
-    { text: "Hold a dramatic pose for up to 20 seconds in a clear, safe spot; if you stop early, take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "group", drinks: 3 },
-    { text: "Imitate another player until someone guesses who; if nobody guesses in 30 seconds, take up to 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "dare", drinks: 3 },
-    { text: "Name 7 things you might see on an adventure in 15 seconds. If you miss, take up to 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "category", drinks: 3 },
+    { text: "Take 3 sips, then set the whole table a harmless 10-second challenge.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "drink", drinks: 3 },
+    { text: "Reveal an unusual party trick or random skill; if you have none, invent a pro-darts walk-on name.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "truth", drinks: 0 },
+    { text: "Without anyone noticing, make someone laugh using only a subtle facial expression or mime.", type: "secret", difficulty: ["extreme"], adventure: ["spicy"], category: "secret", drinks: 0 },
+    { text: "Hold an intense manager-on-the-touchline pose for 20 seconds; break early and take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "group", drinks: 3, drinkMode: "penalty" },
+    { text: "Imitate another player at the table until someone guesses who; 30 seconds on the clock or take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "dare", drinks: 3, drinkMode: "penalty" },
+    { text: "Name 7 pub-menu items in 15 seconds. Miss any and take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["spicy"], category: "category", drinks: 3, drinkMode: "penalty" },
 
     // ── EXTREME / WILD ──
-    { text: "Lead a 30-second group scene inspired by something you can see; keep it quiet and stay in place.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "dare", drinks: 0 },
-    { text: "Tell a funny, public-safe story; if you prefer, invent one and sell it as true for 20 seconds.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "truth", drinks: 0 },
-    { text: "Without anyone noticing, make up a harmless rule using a visible object and get everyone to follow it for one round.", type: "secret", difficulty: ["extreme"], adventure: ["wild"], category: "secret", drinks: 0 },
-    { text: "Film a 10-second silent movie trailer with willing players; do not include strangers.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "dare", drinks: 0 },
-    { text: "Create a group pose around a safe visible landmark, then take 3 sips to celebrate.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "group", drinks: 3 },
+    { text: "Lead a 20-second silent matchday victory celebration right from your chair.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "dare", drinks: 0 },
+    { text: "Sell an outrageously fake pub story as 100% true for 20 seconds without cracking.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "truth", drinks: 0 },
+    { text: "Without anyone noticing, invent a harmless table rule involving coasters or glasses and get everyone to copy it.", type: "secret", difficulty: ["extreme"], adventure: ["wild"], category: "secret", drinks: 0 },
+    { text: "Direct a 10-second silent heist trailer with willing players at the table.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "dare", drinks: 0 },
+    { text: "Deliver a dead-serious 15-second pundit post-mortem on why it’s so cold outside, then take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "group", drinks: 3 },
 
-    // ── Additional filler tasks across tiers ──
-    { text: "Follow-the-leader: each person adds one movement; first to forget takes 1 sip.", type: "read", difficulty: ["medium","hard"], adventure: ["mild","spicy"], category: "group", drinks: 1 },
-    { text: "Categories: Name a thing you might pack for an adventure; first to fail takes 1 sip.", type: "read", difficulty: ["easy","medium"], adventure: ["mild"], category: "category", drinks: 1 },
-    { text: "Categories: Name a place you would like to explore; first to fail takes 1 sip.", type: "read", difficulty: ["easy","medium"], adventure: ["mild"], category: "category", drinks: 1 },
-    { text: "Categories: Name a film with a memorable journey; first to fail takes 2 sips.", type: "read", difficulty: ["medium","hard"], adventure: ["mild","spicy"], category: "category", drinks: 2 },
-    { text: "Categories: Name a food you would pack for a day out; first to fail takes 1 sip.", type: "read", difficulty: ["easy","medium"], adventure: ["mild","spicy"], category: "category", drinks: 1 },
-    { text: "Create a harmless rule for the next round that keeps paths clear and does not involve strangers. If you break your own rule, take 2 sips.", type: "read", difficulty: ["medium","hard"], adventure: ["spicy","wild"], category: "social", drinks: 2 },
-    { text: "If you have visited somewhere new this year, take 2 sips.", type: "read", difficulty: ["easy","medium"], adventure: ["spicy"], category: "group", drinks: 2 },
-    { text: "Take 1 sip, then choose a fun pose for everyone.", type: "read", difficulty: ["easy","medium"], adventure: ["mild"], category: "group", drinks: 1 },
-    { text: "Take 1 sip, then choose a nearby object as the next round's mascot.", type: "read", difficulty: ["easy","medium"], adventure: ["mild"], category: "group", drinks: 1 },
-    { text: "Vote for the best storyteller; take 1 sip and ask them for a 10-second adventure story.", type: "read", difficulty: ["medium","hard"], adventure: ["spicy"], category: "social", drinks: 1 },
-    { text: "Staring contest with the player to your left, if comfortable; loser takes 2 sips.", type: "read", difficulty: ["easy","medium"], adventure: ["mild","spicy"], category: "dare", drinks: 2 },
-    { text: "Without anyone noticing, mention the word 'adventure' naturally before the next round.", type: "secret", difficulty: ["easy","medium"], adventure: ["mild","spicy"], category: "secret", drinks: 0 },
-    { text: "Without anyone noticing, get someone else to point at a visible landmark without directly asking.", type: "secret", difficulty: ["medium","hard"], adventure: ["mild","spicy"], category: "secret", drinks: 0 },
-    { text: "Without anyone noticing, make another player laugh within 2 rounds.", type: "secret", difficulty: ["easy","medium"], adventure: ["mild"], category: "secret", drinks: 0 },
-    { text: "Without anyone noticing, say 'absolutely' in every sentence for the next round.", type: "secret", difficulty: ["medium","hard"], adventure: ["spicy","wild"], category: "secret", drinks: 0 },
-    { text: "Without anyone noticing, get the group to choose between two nearby, safe options for the next pose without revealing you prompted it.", type: "secret", difficulty: ["hard","extreme"], adventure: ["spicy","wild"], category: "secret", drinks: 0 },
-    { text: "Play best-of-three rock-paper-scissors with another player; if you lose, take 3 sips.", type: "read", difficulty: ["hard","extreme"], adventure: ["spicy","wild"], category: "dare", drinks: 3 },
-    { text: "If you have visited another town or city this year, take 1 sip.", type: "read", difficulty: ["easy","medium"], adventure: ["mild"], category: "group", drinks: 1 },
-    { text: "Speak like a museum guide for the next round; if you break character, take 2 sips.", type: "read", difficulty: ["medium","hard"], adventure: ["mild","spicy"], category: "dare", drinks: 2 },
-    { text: "Take 1 sip, then give a genuine thank-you to someone who helped organise tonight.", type: "read", difficulty: ["easy","medium"], adventure: ["mild"], category: "group", drinks: 1 },
-    { text: "Do your best robot dance for 10 seconds, or take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy","wild"], category: "dare", drinks: 2 },
-    { text: "Tell the group about your favourite day out; take 1 sip for the recommendation.", type: "read", difficulty: ["medium","hard"], adventure: ["spicy"], category: "truth", drinks: 1 },
-    { text: "Everyone takes a sip of their drink or water and says 'cheers'.", type: "read", difficulty: ["easy","medium","hard","extreme"], adventure: ["mild","spicy","wild"], category: "drink", drinks: 1 },
-    { text: "Take 1 sip for each vowel in your first name, maximum 3.", type: "read", difficulty: ["easy","medium"], adventure: ["mild","spicy"], category: "drink", drinks: 3 },
-    { text: "Choose a player to co-lead a 10-second adventure pose; both take 1 sip.", type: "read", difficulty: ["easy","medium","hard"], adventure: ["mild","spicy"], category: "social", drinks: 1 },
-    { text: "Rhyme time: say a word and go around; first to fail takes 2 sips.", type: "read", difficulty: ["medium","hard"], adventure: ["mild","spicy"], category: "category", drinks: 2 },
-    { text: "Secret signal: touch your thumb to your palm whenever you want; last to notice takes 2 sips.", type: "read", difficulty: ["medium","hard"], adventure: ["mild"], category: "social", drinks: 2 },
-    { text: "Never have I ever taken an unplanned trip; everyone who has done it takes 1 sip.", type: "read", difficulty: ["easy","medium","hard"], adventure: ["spicy","wild"], category: "truth", drinks: 1 },
-    { text: "Two truths and a lie about places you have visited or want to visit; wrong guessers take 1 sip.", type: "read", difficulty: ["medium","hard"], adventure: ["spicy","wild"], category: "truth", drinks: 1 },
-    { text: "Tongue twister: 'She sells sea shells by the seashore.' If you stumble, take 2 sips.", type: "read", difficulty: ["medium","hard"], adventure: ["mild","spicy"], category: "dare", drinks: 2 },
+    // ── SHARED TIER MIX ──
+    { text: "Follow-the-leader: each person adds a small table gesture; first to forget takes 1 sip.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "group", drinks: 1, drinkMode: "penalty" },
+    { text: "Categories: Name something you’d wear on a freezing matchday; first to hesitate takes 1 sip.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild"], category: "category", drinks: 1, drinkMode: "penalty" },
+    { text: "Categories: Name a film with a great journey or heist; first to stall takes 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "category", drinks: 2, drinkMode: "penalty" },
+    { text: "Categories: Name a classic pub food; first to blank takes 1 sip.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild", "spicy"], category: "category", drinks: 1, drinkMode: "penalty" },
+    { text: "Invent a harmless rule for the next round (e.g. left-hand drinking). Break your own rule and take 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["spicy", "wild"], category: "social", drinks: 2, drinkMode: "penalty" },
+    { text: "If you’ve visited a new town or stadium this year, take 2 sips.", type: "read", difficulty: ["easy", "medium"], adventure: ["spicy"], category: "group", drinks: 2, drinkMode: "penalty" },
+    { text: "Take 1 sip, then pick a signature pose the whole table has to strike for three seconds.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild"], category: "group", drinks: 1 },
+    { text: "Vote for the best storyteller at the table; take 1 sip and demand a 10-second story from them.", type: "read", difficulty: ["medium", "hard"], adventure: ["spicy"], category: "social", drinks: 1 },
+    { text: "Staring contest with the player to your left; first to blink takes 2 sips.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild", "spicy"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Without anyone noticing, slip the word ‘balaclava’ into pub chat before the next round.", type: "secret", difficulty: ["easy", "medium"], adventure: ["mild", "spicy"], category: "secret", drinks: 0 },
+    { text: "Without anyone noticing, make another player genuinely laugh within 2 rounds.", type: "secret", difficulty: ["easy", "medium"], adventure: ["mild"], category: "secret", drinks: 0 },
+    { text: "Without anyone noticing, say ‘absolutely’ in every reply until your next turn.", type: "secret", difficulty: ["medium", "hard"], adventure: ["spicy", "wild"], category: "secret", drinks: 0 },
+    { text: "Without anyone noticing, steer the table into picking between two food or drink options you planted.", type: "secret", difficulty: ["hard", "extreme"], adventure: ["spicy", "wild"], category: "secret", drinks: 0 },
+    { text: "Best-of-three rock-paper-scissors against any challenger; loser takes 3 sips.", type: "read", difficulty: ["hard", "extreme"], adventure: ["spicy", "wild"], category: "dare", drinks: 3, drinkMode: "penalty" },
+    { text: "Speak like a football co-commentator until the next round; break character and take 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Take 1 sip, then thank whoever organised tonight’s spot.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild"], category: "group", drinks: 1 },
+    { text: "Everyone raises a glass, says ‘cheers’, and takes 1 sip.", type: "read", difficulty: ["easy", "medium", "hard", "extreme"], adventure: ["mild", "spicy", "wild"], category: "drink", drinks: 1 },
+    { text: "Take 1 sip for each vowel in your first name, maximum 3.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild", "spicy"], category: "drink", drinks: 3 },
+    { text: "Rhyme time: pick a pub word and go round the table; first to stumble takes 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "category", drinks: 2, drinkMode: "penalty" },
+    { text: "Secret thumb signal: put your thumb on the table edge whenever you want; last to copy takes 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild"], category: "social", drinks: 2, drinkMode: "penalty" },
+    { text: "Never have I ever turned up over 30 minutes late to meet mates; anyone who has takes 1 sip.", type: "read", difficulty: ["easy", "medium", "hard"], adventure: ["spicy", "wild"], category: "truth", drinks: 1, drinkMode: "penalty" },
+    { text: "Two truths and a lie about pubs, nights out, or holidays; wrong guessers take 1 sip.", type: "read", difficulty: ["medium", "hard"], adventure: ["spicy", "wild"], category: "truth", drinks: 1, drinkMode: "penalty" },
+    { text: "Tongue twister: ‘Red lorry, yellow lorry’ three times fast. Stumble and take 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "dare", drinks: 2, drinkMode: "penalty" },
   ];
 
-  // ─── Celebration Emojis ──────────────────────────────────────
-  const EMOJIS = ['🍻', '🎉', '🥳', '🍺', '🔥', '✨', '💃', '🕺', '🎊', '🍹', '🥂', '🤩', '🌟', '🎯', '🏆', '💥'];
+  // ─── Celebration Particles (public/non-secret rounds only) ───
+  const EMOJIS = ['🍻', '🥂', '⚽', '✨'];
 
   // ─── State ───────────────────────────────────────────────────
-  const STATE_VERSION = 2;
+  const STATE_VERSION = 3;
   const VALID_DIFFICULTIES = ['easy', 'medium', 'hard', 'extreme'];
   const VALID_ADVENTURES = ['mild', 'spicy', 'wild'];
   const GAME_PHASES = ['pass', 'task', 'summary'];
 
   let state = {
     stateVersion: STATE_VERSION,
-    players: [],            // { id, name, passcode, drinks, tasks: [{ text, type, status, category }] }
+    players: [],            // { id, name, passcode, drinks, tasks: [{ text, type, status, category, drinks, drinkMode, round }] }
     settings: { difficulty: 'easy', adventure: 'mild' },
     currentPlayerIndex: 0,
     round: 1,
@@ -168,6 +157,8 @@
     lastTaskIndex: null,
   };
 
+  let selectedHubPlayerId = null;
+
   // ─── DOM References ─────────────────────────────────────────
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
@@ -175,12 +166,14 @@
   const dom = {
     screens: {
       setup: $('#screen-setup'),
+      roundsSetup: $('#screen-rounds-setup'),
       day: $('#screen-day'),
       game: $('#screen-game'),
       taskhub: $('#screen-taskhub'),
       leaderboard: $('#screen-leaderboard'),
     },
     setup: {
+      defaults: $('#classic-defaults'),
       nameInput: $('#player-name'),
       passcodeInput: $('#player-passcode'),
       message: $('#setup-message'),
@@ -199,15 +192,20 @@
       taskCard: $('#task-card'),
       taskBadge: $('#task-badge'),
       taskText: $('#task-text'),
+      taskInstruction: $('#task-instruction'),
       taskMeta: $('#task-meta'),
       taskActions: $('#task-actions'),
+      keepBtn: $('#btn-keep'),
       doneBtn: $('#btn-done'),
+      tookSipsBtn: $('#btn-took-sips'),
       skipBtn: $('#btn-skip'),
+      roundSummaryHeading: $('#round-summary-heading'),
       roundSummaryText: $('#round-summary-text'),
       nextRoundBtn: $('#btn-next-round'),
     },
     taskhub: {
       loginSection: $('#taskhub-login'),
+      players: $('#taskhub-players'),
       passcodeInput: $('#taskhub-passcode'),
       loginBtn: $('#btn-taskhub-login'),
       message: $('#taskhub-message'),
@@ -275,6 +273,7 @@
       status: ['pending', 'done', 'skipped'].includes(task.status) ? task.status : 'done',
       category: typeof task.category === 'string' ? task.category : 'other',
       drinks: Number.isFinite(task.drinks) ? Math.max(0, Math.floor(task.drinks)) : 0,
+      drinkMode: task.drinkMode === 'penalty' ? 'penalty' : 'always',
       round: Number.isInteger(task.round) ? Math.max(1, task.round) : null,
     };
   }
@@ -284,7 +283,8 @@
 
     const name = typeof player.name === 'string' ? player.name.trim().slice(0, 20) : '';
     const passcode = typeof player.passcode === 'string' ? player.passcode.trim() : '';
-    if (!name || !/^\d{3}$/.test(passcode)) return null;
+    // Accept 3-digit PINs from saved legacy games as well as new 4-digit PINs.
+    if (!name || !/^\d{3,4}$/.test(passcode)) return null;
 
     return {
       id: typeof player.id === 'string' && player.id ? player.id : createPlayerId(),
@@ -364,41 +364,41 @@
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  function spawnFloatingEmojis(count = 12) {
+  function spawnFloatingEmojis(count = 6) {
     if (reducedMotionEnabled() || !dom.emojiContainer) return;
 
     const container = dom.emojiContainer;
-    for (let i = 0; i < Math.min(count, 24); i++) {
+    for (let i = 0; i < Math.min(count, 10); i++) {
       const el = document.createElement('span');
       el.className = 'floating-emoji';
       el.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
-      el.style.left = Math.random() * 100 + '%';
-      el.style.bottom = '-40px';
-      el.style.fontSize = (1.5 + Math.random() * 1.5) + 'rem';
-      el.style.animationDelay = (Math.random() * 0.5) + 's';
-      el.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+      el.style.left = (12 + Math.random() * 76) + '%';
+      el.style.bottom = '-32px';
+      el.style.fontSize = (1.25 + Math.random() * 0.65) + 'rem';
+      el.style.animationDelay = (Math.random() * 0.35) + 's';
+      el.style.animationDuration = (1.8 + Math.random() * 1) + 's';
       container.appendChild(el);
-      setTimeout(() => el.remove(), 4000);
+      setTimeout(() => el.remove(), 3500);
     }
   }
 
-  function spawnConfetti(count = 40) {
+  function spawnConfetti(count = 24) {
     if (reducedMotionEnabled() || !dom.confettiContainer) return;
 
     const container = dom.confettiContainer;
-    const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#00d2d3', '#54a0ff', '#1dd1a1', '#5f27cd'];
-    for (let i = 0; i < Math.min(count, 50); i++) {
+    const colors = ['#e09f3e', '#ebb055', '#4caf78', '#f6f1e9', '#e06350'];
+    for (let i = 0; i < Math.min(count, 32); i++) {
       const el = document.createElement('div');
       el.className = 'confetti-piece';
       el.style.left = Math.random() * 100 + '%';
       el.style.top = '-10px';
       el.style.background = colors[Math.floor(Math.random() * colors.length)];
-      el.style.width = (6 + Math.random() * 8) + 'px';
-      el.style.height = (6 + Math.random() * 8) + 'px';
-      el.style.animationDelay = (Math.random() * 0.8) + 's';
-      el.style.animationDuration = (2 + Math.random() * 2) + 's';
+      el.style.width = (5 + Math.random() * 6) + 'px';
+      el.style.height = (5 + Math.random() * 6) + 'px';
+      el.style.animationDelay = (Math.random() * 0.6) + 's';
+      el.style.animationDuration = (1.8 + Math.random() * 1.4) + 's';
       container.appendChild(el);
-      setTimeout(() => el.remove(), 5000);
+      setTimeout(() => el.remove(), 4000);
     }
   }
 
@@ -413,7 +413,7 @@
     ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
     ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
     btn.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 600);
+    setTimeout(() => ripple.remove(), 500);
   }
 
   document.addEventListener('click', (e) => {
@@ -428,20 +428,27 @@
       state.taskRevealed = false;
       saveState();
     }
-    Object.values(dom.screens).forEach(s => s.classList.remove('active'));
-    const target = dom.screens[screenId] || document.getElementById(screenId);
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = dom.screens[screenId] || document.getElementById(screenId) || document.getElementById('screen-' + screenId);
     if (target) target.classList.add('active');
+    window.scrollTo(0, 0);
 
     dom.nav.buttons.forEach(b => {
       b.classList.toggle('active', b.dataset.screen === screenId || b.dataset.screen === 'screen-' + screenId);
     });
   }
 
+  function refreshResumeButton() {
+    const btn = $('#resume-classic');
+    if (btn) btn.hidden = !(state.gameStarted && state.players.length >= 2);
+  }
+
   dom.nav.buttons.forEach(btn => {
     btn.addEventListener('click', () => {
       const screenId = btn.dataset.screen;
-      if (screenId !== 'screen-taskhub') dom.taskhub.logoutBtn.click();
-      showScreen(screenId.replace('screen-', ''));
+      if (screenId !== 'screen-taskhub') lockTaskHub();
+      showScreen(screenId);
+      if (screenId === 'screen-taskhub') renderTaskHubPlayers();
       if (screenId === 'screen-leaderboard') renderLeaderboard();
       if (screenId === 'screen-game' && state.gameStarted) renderGamePhase();
     });
@@ -449,35 +456,82 @@
 
   // ─── Setup Screen Logic ─────────────────────────────────────
   const AVATAR_COLORS = 8;
+  const DEFAULT_NAMES = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
+
+  function renderDefaultPlayers() {
+    const container = dom.setup.defaults;
+    if (!container) return;
+    container.innerHTML = '';
+    DEFAULT_NAMES.forEach(name => {
+      const added = state.players.some(p => p.name.toLowerCase() === name.toLowerCase());
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'default-player' + (added ? ' is-added' : '');
+      button.textContent = name;
+      button.addEventListener('click', () => {
+        dom.setup.nameInput.value = name;
+        dom.setup.passcodeInput.focus();
+      });
+      container.appendChild(button);
+    });
+  }
 
   function renderPlayerList() {
     dom.setup.playerList.innerHTML = '';
     state.players.forEach((p, i) => {
       const li = document.createElement('li');
+      const initial = escapeHtml(p.name.charAt(0).toUpperCase());
       li.innerHTML = `
         <div class="player-info">
-          <div class="player-avatar avatar-${i % AVATAR_COLORS}">${p.name.charAt(0).toUpperCase()}</div>
+          <div class="player-avatar avatar-${i % AVATAR_COLORS}">${initial}</div>
           <span class="player-name">${escapeHtml(p.name)}</span>
         </div>
-        <button class="btn-remove" data-index="${i}" aria-label="Remove ${escapeHtml(p.name)}">✕</button>
+        <button type="button" class="btn-remove" data-index="${i}" aria-label="Remove ${escapeHtml(p.name)}">✕</button>
       `;
       dom.setup.playerList.appendChild(li);
     });
 
     dom.setup.startBtn.disabled = state.players.length < 2;
+    renderDefaultPlayers();
 
-    // Bind remove buttons
+    // Bind remove buttons cleanly with safe game state adjustment.
     dom.setup.playerList.querySelectorAll('.btn-remove').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.players.splice(parseInt(btn.dataset.index), 1);
+        const removeIdx = parseInt(btn.dataset.index, 10);
+        if (Number.isNaN(removeIdx)) return;
+
+        const wasCurrent = state.gameStarted && removeIdx === state.currentPlayerIndex;
+        state.players.splice(removeIdx, 1);
+
+        if (state.players.length < 2) {
+          state.gameStarted = false;
+          state.currentTask = null;
+          state.taskRevealed = false;
+          state.phase = 'pass';
+          state.currentPlayerIndex = 0;
+        } else if (state.gameStarted) {
+          if (removeIdx < state.currentPlayerIndex) {
+            state.currentPlayerIndex--;
+          } else if (state.currentPlayerIndex >= state.players.length) {
+            state.currentPlayerIndex = 0;
+          }
+          if (wasCurrent) {
+            state.currentTask = null;
+            state.taskRevealed = false;
+            if (state.phase === 'task') state.phase = 'pass';
+          }
+        }
+
+        selectedHubPlayerId = null;
         renderPlayerList();
+        refreshResumeButton();
         saveState();
       });
     });
   }
 
   function addPlayer() {
-    const name = dom.setup.nameInput.value.trim();
+    const name = dom.setup.nameInput.value.trim().slice(0, 20);
     const passcode = dom.setup.passcodeInput.value.trim();
 
     setMessage(dom.setup.message, '');
@@ -486,19 +540,14 @@
       shakeElement(dom.setup.nameInput);
       return;
     }
-    if (!/^\d{3}$/.test(passcode)) {
-      setMessage(dom.setup.message, 'PINs must contain exactly three digits.');
+    if (!/^\d{4}$/.test(passcode)) {
+      setMessage(dom.setup.message, 'PINs must contain exactly four digits.');
       shakeElement(dom.setup.passcodeInput);
       return;
     }
     if (state.players.some(player => player.name.toLowerCase() === name.toLowerCase())) {
       setMessage(dom.setup.message, 'Each player needs a unique name.');
       shakeElement(dom.setup.nameInput);
-      return;
-    }
-    if (state.players.some(player => player.passcode === passcode)) {
-      setMessage(dom.setup.message, 'Each player needs a unique PIN.');
-      shakeElement(dom.setup.passcodeInput);
       return;
     }
 
@@ -511,8 +560,18 @@
   }
 
   dom.setup.addBtn.addEventListener('click', addPlayer);
-  dom.setup.nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') dom.setup.passcodeInput.focus(); });
-  dom.setup.passcodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addPlayer(); });
+  dom.setup.nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      dom.setup.passcodeInput.focus();
+    }
+  });
+  dom.setup.passcodeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addPlayer();
+    }
+  });
 
   // Pill selectors
   function setupPills(container, settingKey) {
@@ -554,6 +613,11 @@
   let completingTask = false;
 
   function startGame() {
+    if (!state.gameStarted || state.players.length < 2) {
+      refreshResumeButton();
+      showScreen('rounds-setup');
+      return;
+    }
     dom.nav.bar.style.display = 'flex';
     showScreen('game');
     renderGamePhase();
@@ -564,7 +628,7 @@
   }
 
   function renderGamePhase() {
-    if (!state.gameStarted) return;
+    if (!state.gameStarted || state.players.length < 2) return;
 
     if (state.phase === 'task' && state.currentTask) {
       renderTaskPhase();
@@ -593,7 +657,7 @@
     dom.game.taskCard.setAttribute('aria-label', 'Reveal task');
     dom.game.taskActions.style.display = 'none';
     dom.game.passPlayerName.textContent = player.name;
-    dom.game.imPlayerBtn.textContent = "I'm " + player.name + "! 👋";
+    dom.game.imPlayerBtn.textContent = "I'm " + player.name + " →";
     saveState();
   }
 
@@ -601,16 +665,17 @@
     showTaskPhase();
   });
 
+  const DIFFICULTY_RANKS = { easy: 0, medium: 1, hard: 2, extreme: 3 };
+  const ADVENTURE_RANKS = { mild: 0, spicy: 1, wild: 2 };
+
   function getFilteredTasks() {
-    const difficultyRanks = { easy: 0, medium: 1, hard: 2, extreme: 3 };
-    const adventureRanks = { mild: 0, spicy: 1, wild: 2 };
-    const selectedDifficulty = difficultyRanks[state.settings.difficulty] ?? 0;
-    const selectedAdventure = adventureRanks[state.settings.adventure] ?? 0;
+    const selectedDifficulty = DIFFICULTY_RANKS[state.settings.difficulty] ?? 0;
+    const selectedAdventure = ADVENTURE_RANKS[state.settings.adventure] ?? 0;
 
     return TASK_LIBRARY.map((task, idx) => ({ ...task, _idx: idx }))
       .filter(task =>
-        task.difficulty.some(level => difficultyRanks[level] <= selectedDifficulty) &&
-        task.adventure.some(level => adventureRanks[level] <= selectedAdventure)
+        task.difficulty.some(level => DIFFICULTY_RANKS[level] <= selectedDifficulty) &&
+        task.adventure.some(level => ADVENTURE_RANKS[level] <= selectedAdventure)
       );
   }
 
@@ -627,7 +692,28 @@
       if (!available.length) available = filtered;
     }
 
-    const task = available[Math.floor(Math.random() * available.length)];
+    const selectedDifficulty = DIFFICULTY_RANKS[state.settings.difficulty] ?? 0;
+    const weights = available.map(task => {
+      const maxMatchingDiff = Math.max(
+        ...task.difficulty
+          .map(level => DIFFICULTY_RANKS[level] ?? 0)
+          .filter(rank => rank <= selectedDifficulty)
+      );
+      const delta = selectedDifficulty - maxMatchingDiff;
+      return delta === 0 ? 4 : delta === 1 ? 2 : 1;
+    });
+
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    let r = Math.random() * total;
+    let task = available[available.length - 1];
+    for (let i = 0; i < available.length; i++) {
+      r -= weights[i];
+      if (r <= 0) {
+        task = available[i];
+        break;
+      }
+    }
+
     state.usedTaskIndices = [...new Set([...state.usedTaskIndices, task._idx])];
     state.lastTaskIndex = task._idx;
     return task;
@@ -639,7 +725,9 @@
 
     currentTask = pickTask();
     if (!currentTask) {
-      setMessage(dom.setup.message, 'No tasks match these settings. Please choose a different difficulty or adventurousness level.');
+      dom.nav.bar.style.display = 'none';
+      showScreen('rounds-setup');
+      setMessage(dom.setup.message, 'No tasks match those settings. Pick another difficulty or adventurousness level.');
       return;
     }
 
@@ -665,15 +753,28 @@
 
     dom.game.taskCard.classList.toggle('flipped', state.taskRevealed);
     dom.game.taskCard.setAttribute('aria-label', state.taskRevealed ? 'Task revealed' : 'Reveal task');
+    const backFace = dom.game.taskCard.querySelector('.task-card-back');
+    if (backFace) backFace.setAttribute('aria-hidden', String(!state.taskRevealed));
 
     const isSecret = task.type === 'secret';
-    dom.game.taskBadge.textContent = isSecret ? '🤫 Secret Mission' : '📢 Read Aloud';
+    const isPenalty = task.drinks > 0 && task.drinkMode === 'penalty';
+
+    dom.game.taskBadge.textContent = isSecret ? 'Secret Mission' : 'Read Aloud';
     dom.game.taskBadge.className = 'task-badge ' + (isSecret ? 'secret-mission' : 'read-aloud');
     dom.game.taskText.textContent = task.text;
-    $('#task-instruction').textContent = isSecret ? 'Keep this to yourself. Do it later without giving the game away.' : 'Read this out to the group now.';
-    $('#btn-keep').style.display = isSecret ? 'inline-flex' : 'none';
+    dom.game.taskInstruction.textContent = isSecret
+      ? 'Keep this to yourself. Pull it off later without giving the game away.'
+      : 'Read this out to the table now.';
+
+    dom.game.keepBtn.style.display = isSecret ? 'inline-flex' : 'none';
+    dom.game.doneBtn.textContent = isPenalty ? 'Passed' : 'Done';
+    dom.game.tookSipsBtn.style.display = isPenalty ? 'inline-flex' : 'none';
+    if (isPenalty) {
+      dom.game.tookSipsBtn.textContent = 'Took ' + task.drinks + ' sip' + (task.drinks > 1 ? 's' : '');
+    }
+
     dom.game.taskMeta.textContent = task.drinks > 0
-      ? '🍺 ' + task.drinks + ' sip' + (task.drinks > 1 ? 's' : '')
+      ? (isPenalty ? 'Forfeit if missed: ' : 'Includes ') + task.drinks + ' sip' + (task.drinks > 1 ? 's' : '')
       : '';
     dom.game.taskActions.style.display = state.taskRevealed ? 'flex' : 'none';
   }
@@ -684,7 +785,10 @@
     state.taskRevealed = true;
     dom.game.taskCard.classList.add('flipped');
     dom.game.taskCard.setAttribute('aria-label', 'Task revealed');
-    spawnFloatingEmojis(10);
+    const backFace = dom.game.taskCard.querySelector('.task-card-back');
+    if (backFace) backFace.setAttribute('aria-hidden', 'false');
+    // Keep secret tasks quiet so nothing draws eyes to the phone.
+    if (currentTask.type !== 'secret') spawnFloatingEmojis(6);
     saveState();
 
     clearTimeout(revealTimer);
@@ -692,7 +796,7 @@
       if (state.phase === 'task' && state.taskRevealed) {
         dom.game.taskActions.style.display = 'flex';
       }
-    }, reducedMotionEnabled() ? 0 : 600);
+    }, reducedMotionEnabled() ? 0 : 520);
   }
 
   dom.game.taskCard.addEventListener('click', revealTask);
@@ -711,6 +815,7 @@
       status,
       category: task.category || 'other',
       drinks: Number.isFinite(task.drinks) ? Math.max(0, Math.floor(task.drinks)) : 0,
+      drinkMode: task.drinkMode === 'penalty' ? 'penalty' : 'always',
       round: state.round,
     };
   }
@@ -726,7 +831,7 @@
     if (!alreadyPending) player.tasks.push(createTaskRecord(task, 'pending'));
   }
 
-  function completeCurrentTask(status) {
+  function completeCurrentTask(status, { addDrinks = false } = {}) {
     if (!['done', 'skipped'].includes(status) ||
         state.phase !== 'task' ||
         !currentTask ||
@@ -755,7 +860,7 @@
       player.tasks.push(createTaskRecord(task, status));
     }
 
-    if (status === 'done' && task.drinks > 0) {
+    if (status === 'done' && task.drinks > 0 && addDrinks) {
       player.drinks += task.drinks;
     }
 
@@ -767,7 +872,7 @@
     return true;
   }
 
-  $('#btn-keep').addEventListener('click', () => {
+  dom.game.keepBtn.addEventListener('click', () => {
     if (state.phase !== 'task' || !currentTask || currentTask.type !== 'secret' || !state.taskRevealed) return;
     state.currentTask = null;
     currentTask = null;
@@ -776,9 +881,21 @@
   });
 
   dom.game.doneBtn.addEventListener('click', () => {
-    if (!completeCurrentTask('done')) return;
-    spawnConfetti(30);
-    spawnFloatingEmojis(8);
+    if (!currentTask) return;
+    const isPenalty = currentTask.drinks > 0 && currentTask.drinkMode === 'penalty';
+    const wasSecret = currentTask.type === 'secret';
+    if (!completeCurrentTask('done', { addDrinks: !isPenalty && currentTask.drinks > 0 })) return;
+    if (!wasSecret) {
+      spawnConfetti(22);
+      spawnFloatingEmojis(5);
+    }
+  });
+
+  dom.game.tookSipsBtn.addEventListener('click', () => {
+    if (!currentTask) return;
+    const wasSecret = currentTask.type === 'secret';
+    if (!completeCurrentTask('done', { addDrinks: currentTask.drinks > 0 })) return;
+    if (!wasSecret) spawnFloatingEmojis(4);
   });
 
   dom.game.skipBtn.addEventListener('click', () => {
@@ -811,19 +928,19 @@
     dom.game.taskCard.setAttribute('aria-label', 'Reveal task');
     dom.game.taskActions.style.display = 'none';
 
+    dom.game.roundSummaryHeading.textContent = 'Round ' + state.round + ' done';
     const topDrinker = [...state.players].sort((a, b) => b.drinks - a.drinks)[0];
     if (topDrinker) {
       dom.game.roundSummaryText.textContent =
-        'Round ' + state.round + ' complete! ' + topDrinker.name +
-        ' is leading with ' + topDrinker.drinks + ' sip' +
-        (topDrinker.drinks !== 1 ? 's' : '') + '. Keep it going!';
+        topDrinker.name + ' leads the sip tally with ' + topDrinker.drinks +
+        ' sip' + (topDrinker.drinks !== 1 ? 's' : '') + '.';
     } else {
-      dom.game.roundSummaryText.textContent = 'Round ' + state.round + ' complete!';
+      dom.game.roundSummaryText.textContent = 'Ready for the next round.';
     }
 
     if (celebrate) {
-      spawnConfetti(50);
-      spawnFloatingEmojis(15);
+      spawnConfetti(26);
+      spawnFloatingEmojis(6);
     }
     saveState();
   }
@@ -837,7 +954,34 @@
 
   // ─── Task Hub ────────────────────────────────────────────────
   dom.taskhub.loginBtn.addEventListener('click', taskhubLogin);
-  dom.taskhub.passcodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') taskhubLogin(); });
+  dom.taskhub.passcodeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      taskhubLogin();
+    }
+  });
+
+  function renderTaskHubPlayers() {
+    const container = dom.taskhub.players;
+    if (!container) return;
+    container.innerHTML = '';
+    if (selectedHubPlayerId && !state.players.some(p => p.id === selectedHubPlayerId)) {
+      selectedHubPlayerId = null;
+    }
+    state.players.forEach(player => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'default-player' + (selectedHubPlayerId === player.id ? ' is-selected' : '');
+      btn.textContent = player.name;
+      btn.addEventListener('click', () => {
+        selectedHubPlayerId = player.id;
+        setMessage(dom.taskhub.message, '');
+        renderTaskHubPlayers();
+        dom.taskhub.passcodeInput.focus();
+      });
+      container.appendChild(btn);
+    });
+  }
 
   function getTaskHubTasks(player) {
     const tasks = [...player.tasks];
@@ -856,40 +1000,55 @@
     return tasks;
   }
 
-  function taskhubLogin() {
-    const pin = dom.taskhub.passcodeInput.value.trim();
-    const matches = state.players.filter(player => player.passcode === pin);
-
-    if (matches.length !== 1) {
-      setMessage(
-        dom.taskhub.message,
-        matches.length > 1
-          ? 'That PIN belongs to more than one player. The host needs to use unique PINs.'
-          : 'PIN not recognised. Check the three digits and try again.'
-      );
-      shakeElement(dom.taskhub.passcodeInput);
-      return;
-    }
-
-    const player = matches[0];
-    setMessage(dom.taskhub.message, '');
-    dom.taskhub.loginSection.style.display = 'none';
-    dom.taskhub.content.style.display = 'block';
-    dom.taskhub.playerName.textContent = player.name + "'s Tasks";
-
+  function renderUnlockedHub(player) {
     const tasks = getTaskHubTasks(player);
     const secrets = tasks.filter(task => task.type === 'secret' && task.status === 'pending');
     const allDone = tasks.filter(task => task.status === 'done');
 
-    renderTaskList(dom.taskhub.pendingList, secrets, '🤫');
+    renderTaskList(dom.taskhub.pendingList, secrets, '•', player);
     dom.taskhub.pendingEmpty.style.display = secrets.length === 0 ? 'block' : 'none';
-    renderTaskList(dom.taskhub.doneList, allDone, '✅');
+    renderTaskList(dom.taskhub.doneList, allDone, '✓', player);
     dom.taskhub.doneEmpty.style.display = allDone.length === 0 ? 'block' : 'none';
+  }
 
+  function taskhubLogin() {
+    const pin = dom.taskhub.passcodeInput.value.trim();
+    let player = null;
+
+    if (selectedHubPlayerId) {
+      const selected = state.players.find(p => p.id === selectedHubPlayerId);
+      if (selected && selected.passcode === pin) {
+        player = selected;
+      } else {
+        setMessage(dom.taskhub.message, 'That PIN does not match ' + (selected ? selected.name : 'the selected player') + '.');
+        shakeElement(dom.taskhub.passcodeInput);
+        return;
+      }
+    } else {
+      const matches = state.players.filter(p => p.passcode === pin);
+      if (matches.length === 1) {
+        player = matches[0];
+        selectedHubPlayerId = player.id;
+      } else if (matches.length > 1) {
+        setMessage(dom.taskhub.message, 'Tap your name above first, then enter your PIN.');
+        shakeElement(dom.taskhub.players);
+        return;
+      } else {
+        setMessage(dom.taskhub.message, 'PIN not recognised. Select your name and check the digits.');
+        shakeElement(dom.taskhub.passcodeInput);
+        return;
+      }
+    }
+
+    setMessage(dom.taskhub.message, '');
+    dom.taskhub.loginSection.style.display = 'none';
+    dom.taskhub.content.style.display = 'block';
+    dom.taskhub.playerName.textContent = player.name + '’s Tasks';
+    renderUnlockedHub(player);
     dom.taskhub.passcodeInput.value = '';
   }
 
-  function renderTaskList(ul, tasks, icon) {
+  function renderTaskList(ul, tasks, icon, player) {
     ul.innerHTML = '';
 
     tasks.forEach(task => {
@@ -899,13 +1058,11 @@
       taskIcon.textContent = icon;
 
       const taskText = document.createElement('span');
+      taskText.className = 'task-item-text';
       taskText.textContent = task.text;
 
-      const statusIcon = document.createElement('span');
-      statusIcon.className = 'task-icon';
-      statusIcon.textContent = task.status === 'done' ? '✅' : task.status === 'skipped' ? '⏭️' : '⏳';
+      li.append(taskIcon, taskText);
 
-      li.append(taskIcon, taskText, statusIcon);
       if (task.status === 'pending') {
         const finish = document.createElement('button');
         finish.type = 'button';
@@ -914,16 +1071,40 @@
         finish.setAttribute('aria-label', 'Mark mission done: ' + task.text);
         finish.addEventListener('click', () => {
           task.status = 'done';
+          task.round = task.round || state.round;
+          if (!player.tasks.includes(task)) player.tasks.push(task);
+          if (task.drinks > 0 && task.drinkMode !== 'penalty') {
+            player.drinks += task.drinks;
+          }
+
+          // Clear active turn if this was the live card so returning to Game cannot double-log it.
+          const activePlayer = getCurrentPlayer();
+          const activeTask = state.phase === 'task' ? state.currentTask : null;
+          const matchesActive =
+            activePlayer &&
+            activePlayer.id === player.id &&
+            activeTask &&
+            activeTask.type === 'secret' &&
+            activeTask._idx === task.taskIndex &&
+            activeTask.text === task.text;
+
+          if (matchesActive) {
+            clearTimeout(revealTimer);
+            revealTimer = null;
+            currentTask = null;
+            state.currentTask = null;
+            state.taskRevealed = false;
+            state.currentPlayerIndex++;
+            if (state.currentPlayerIndex >= state.players.length) {
+              state.currentPlayerIndex = 0;
+              state.phase = 'summary';
+            } else {
+              state.phase = 'pass';
+            }
+          }
+
           saveState();
-          // Refresh the unlocked view without asking for the PIN again.
-          const player = state.players.find(p => p.tasks.includes(task));
-          if (!player) return;
-          const pending = player.tasks.filter(t => t.type === 'secret' && t.status === 'pending');
-          const done = player.tasks.filter(t => t.status === 'done');
-          renderTaskList(dom.taskhub.pendingList, pending, '🤫');
-          renderTaskList(dom.taskhub.doneList, done, '✅');
-          dom.taskhub.pendingEmpty.style.display = pending.length ? 'none' : 'block';
-          dom.taskhub.doneEmpty.style.display = done.length ? 'none' : 'block';
+          renderUnlockedHub(player);
         });
         li.appendChild(finish);
       }
@@ -931,30 +1112,39 @@
     });
   }
 
-  dom.taskhub.logoutBtn.addEventListener('click', () => {
+  function lockTaskHub() {
     dom.taskhub.loginSection.style.display = 'block';
     dom.taskhub.content.style.display = 'none';
+    dom.taskhub.passcodeInput.value = '';
     setMessage(dom.taskhub.message, '');
+  }
+
+  dom.taskhub.logoutBtn.addEventListener('click', () => {
+    lockTaskHub();
+    renderTaskHubPlayers();
   });
 
   // ─── Leaderboard ─────────────────────────────────────────────
   function renderLeaderboard() {
     const sorted = state.players
-      .map((player, index) => ({ player, index }))
-      .sort((a, b) => b.player.drinks - a.player.drinks || a.index - b.index);
+      .map((player, index) => ({
+        player,
+        index,
+        doneCount: player.tasks.filter(task => task.status === 'done').length,
+      }))
+      .sort((a, b) => b.player.drinks - a.player.drinks || b.doneCount - a.doneCount || a.index - b.index);
 
     dom.leaderboard.list.innerHTML = '';
 
-    sorted.forEach(({ player }, position) => {
+    sorted.forEach(({ player, doneCount }, position) => {
       const rankClass = position === 0 ? 'gold' : position === 1 ? 'silver' : position === 2 ? 'bronze' : '';
-      const medal = position === 0 ? '🥇' : position === 1 ? '🥈' : position === 2 ? '🥉' : String(position + 1);
 
       const card = document.createElement('div');
-      card.className = 'lb-card glass';
+      card.className = 'lb-card surface';
 
       const rank = document.createElement('div');
       rank.className = 'lb-rank ' + rankClass;
-      rank.textContent = medal;
+      rank.textContent = String(position + 1);
 
       const info = document.createElement('div');
       info.className = 'lb-info';
@@ -965,9 +1155,8 @@
 
       const drinks = document.createElement('div');
       drinks.className = 'lb-drinks';
-      const completedCount = player.tasks.filter(task => task.status === 'done').length;
       drinks.textContent = player.drinks + ' sip' + (player.drinks !== 1 ? 's' : '') +
-        ' • ' + completedCount + ' tasks done';
+        ' · ' + doneCount + ' task' + (doneCount !== 1 ? 's' : '') + ' done';
       info.append(name, drinks);
 
       const controls = document.createElement('div');
@@ -1030,23 +1219,38 @@
   function shakeElement(el) {
     if (!el) return;
     el.classList.add('shake');
-    setTimeout(() => el.classList.remove('shake'), reducedMotionEnabled() ? 0 : 400);
+    setTimeout(() => el.classList.remove('shake'), reducedMotionEnabled() ? 0 : 380);
   }
 
-  $('#classic-home').addEventListener('click', () => {
-    dom.taskhub.logoutBtn.click();
+  // ─── Launcher & Cross-Mode Events ────────────────────────────
+  $('#open-rounds-setup').addEventListener('click', () => {
     dom.nav.bar.style.display = 'none';
-    $('#resume-classic').hidden = !state.gameStarted;
+    renderPlayerList();
+    showScreen('rounds-setup');
+  });
+
+  $('#rounds-setup-back').addEventListener('click', () => {
+    refreshResumeButton();
     showScreen('setup');
   });
-  $('#resume-classic').addEventListener('click', startGame);
-  window.addEventListener('drinky:day-open', () => {
-    dom.taskhub.logoutBtn.click();
+
+  $('#classic-home').addEventListener('click', () => {
+    lockTaskHub();
     dom.nav.bar.style.display = 'none';
-    showScreen('screen-day');
+    refreshResumeButton();
+    showScreen('setup');
   });
+
+  $('#resume-classic').addEventListener('click', startGame);
+
+  window.addEventListener('drinky:day-open', () => {
+    lockTaskHub();
+    dom.nav.bar.style.display = 'none';
+    showScreen('day');
+  });
+
   window.addEventListener('drinky:day-close', () => {
-    $('#resume-classic').hidden = !state.gameStarted;
+    refreshResumeButton();
     showScreen('setup');
   });
 
@@ -1068,19 +1272,6 @@
     const restored = loadState();
     renderPlayerList();
     restorePillStates();
-    const defaults = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
-    const container = $('#classic-defaults');
-    defaults.forEach(name => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'default-player';
-      button.textContent = name;
-      button.addEventListener('click', () => {
-        dom.setup.nameInput.value = name;
-        dom.setup.passcodeInput.focus();
-      });
-      container.appendChild(button);
-    });
     dom.nav.bar.style.display = 'none';
     $('#resume-classic').hidden = !(restored && state.gameStarted && state.players.length >= 2);
     showScreen('setup');
