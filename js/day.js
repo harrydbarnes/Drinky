@@ -299,6 +299,10 @@
   });
   extraDeck.timed.forEach((text, index) => bank.push({ id: `extra_t${index < 14 ? 3 : 4}_${index}`, tier: index < 14 ? 3 : 4, type: 'timed', timed: true, display: 'Timed challenge', text, tags: [] }));
 
+  // Separate from the normal deck: one football bonus per player and game.
+  const footballWords = ['touchline','nutmeg','sweeper','woodwork','handball','equaliser','hat-trick','clearance','striker','substitute','goalkeeper','captain','freekick','penalty','overhead','backheel','corner','throughball','header','kickoff','winger','scoreline','playmaker','pressing'];
+  footballWords.forEach((word, index) => bank.push({ id: `football_bonus_${index}`, tier: 1, type: 'word', display: word, text: `Work “${word}” into conversation.`, tags: [], bonusOnly: true }));
+
   const bankMap = new Map(bank.map(card => [card.id, card]));
 
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -450,12 +454,12 @@
 
   function getNailedCount(player) {
     if (!player || !Array.isArray(player.completed)) return 0;
-    return player.completed.filter(c => c.outcome === 'done').length;
+    return player.completed.filter(c => c.outcome === 'done').length + (player.footballBonus?.status === 'done' ? 1 : 0);
   }
 
   function getCaughtCount(player) {
     if (!player || !Array.isArray(player.completed)) return 0;
-    return player.completed.filter(c => c.outcome === 'caught').length;
+    return player.completed.filter(c => c.outcome === 'caught').length + (player.footballBonus?.status === 'caught' ? 1 : 0);
   }
 
   function skipStartFromArrival(arrivedAt, fallback = Date.now()) {
@@ -528,11 +532,12 @@
     const missionTier = Math.min(targetTier, comfortCap);
 
     // Words & timed cues stay at full arrival+streak difficulty; missions stay inside comfort cap.
-    const tierWords = bank.filter(m => m.tier === targetTier && m.type === 'word');
+    const tierWords = bank.filter(m => m.tier === targetTier && m.type === 'word' && !m.bonusOnly);
     const tierTimed = bank.filter(m => m.tier === targetTier && m.type === 'timed');
     const tierMissions = bank.filter(m => m.tier === missionTier && m.type === 'mission');
 
-    const filterFresh = list => list.filter(m => !excludeIds.includes(m.id));
+    const bonusDisplays = new Set(data.arrivals.map(player => bankMap.get(player.footballBonus?.id)?.display?.toLocaleLowerCase()).filter(Boolean));
+    const filterFresh = list => list.filter(m => !excludeIds.includes(m.id) && !bonusDisplays.has(m.display?.toLocaleLowerCase()) && !(m.combo || []).some(word => bonusDisplays.has(word.toLocaleLowerCase())));
 
     const missionBias = targetTier > comfortCap ? 0.15 : targetTier >= 3 ? 0.28 : 0.45;
     const timedShare = tierTimed.length ? 0.3 : 0;
@@ -557,7 +562,7 @@
     }
     // Broaden to lower tiers before declaring the unused deck exhausted.
     if (!bucket.length) {
-      bucket = filterFresh(bank.filter(card => (kind === 'wildcard' || card.type === kind) && (card.type === 'mission'
+      bucket = filterFresh(bank.filter(card => !card.bonusOnly && (kind === 'wildcard' || card.type === kind) && (card.type === 'mission'
         ? card.tier <= missionTier : card.tier <= targetTier)));
     }
     if (!bucket.length) return null;
@@ -651,6 +656,8 @@
           current,
           completed,
           skipsUsed,
+          footballBonus: p.footballBonus && bankMap.get(p.footballBonus.id)?.bonusOnly && ['half', 'full'].includes(p.footballBonus.target) && ['active', 'done', 'caught'].includes(p.footballBonus.status)
+            ? { id: p.footballBonus.id, target: p.footballBonus.target, status: p.footballBonus.status } : null,
           skipStartedAt,
           varCalls,
           seenIds,
@@ -710,6 +717,7 @@
     const parts = [`<span class="arrival-score${completed ? '' : ' is-neutral'}">${completed ? '✓ ' : ''}${completed} completed</span>`];
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
     const stats = [`<span class="arrival-skip" aria-label="${getSkipsUsed(p)} of ${skipAllowance(p)} skips used"><span aria-hidden="true">↪</span> ${getSkipsUsed(p)}/${skipAllowance(p)} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
+    if (p.footballBonus?.status === 'done') stats.push('<span class="arrival-stat">⚽ Bonus done</span>');
     if (!p.current) stats.push('<span>Ready to draw</span>');
     return `<div class="arrival-meta arrival-meta-stacked"><div class="arrival-meta-row">${parts.join('')}</div><div class="arrival-meta-row">${stats.join('')}</div></div>`;
   }
@@ -1233,6 +1241,39 @@
     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
   }
 
+  function confirmWildcard() {
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Wildcard</span><h1>Are you sure?</h1><p>It’s gonna get spicy 🌶️ You could get a word, a mission or a timed challenge.</p></div><div class="day-actions-stack"><button type="button" class="btn btn-primary btn-lg" data-action="confirm-wildcard">Go on then →</button><button type="button" class="btn btn-ghost btn-lg" data-action="cancel-wildcard">Go back</button></div>`;
+    scrollTop();
+  }
+
+  function footballBonusScreen() {
+    const p = data.arrivals[active];
+    if (!p || p.invited) return home();
+    const bonus = p.footballBonus;
+    let content;
+    if (bonus) {
+      const card = bankMap.get(bonus.id);
+      content = `<p class="day-note">Say your bonus word naturally after 3:00pm and before the ${bonus.target === 'half' ? 'half-time' : 'full-time'} whistle. Use the actual whistle, not a fixed clock time.</p><div class="surface mission-card"><span class="mission-label">⚽ SECRET FOOTBALL BONUS</span><div class="card-hero-word">${esc(card.display)}</div></div>${bonus.status === 'active' ? '<div class="outcome-row"><button class="btn btn-success" data-action="football-done">✓ Nailed it</button><button class="btn btn-danger-soft" data-action="football-caught">✕ Got caught</button></div>' : `<p class="day-note" role="status">Bonus ${bonus.status === 'done' ? 'completed and added to your tally' : 'marked as caught'}.</p>`}`;
+    } else {
+      content = `<p class="day-note">Draw now, then use your word after 3:00pm. Your current card stays active. Choose a deadline before seeing it.</p><div class="choice-stack"><button class="card-choice" data-action="football-pick" data-target="half"><strong>Half-time whistle</strong><span>Say it before half-time</span></button><button class="card-choice" data-action="football-pick" data-target="full"><strong>Full-time whistle</strong><span>Say it before full-time</span></button></div>`;
+    }
+    root.innerHTML = `<button type="button" class="text-button player-back" data-action="football-back">← Back to my card</button><div class="day-heading compact"><span class="eyebrow">One extra card</span><h1>Football bonus ⚽</h1></div>${warnStorage()}${content}`;
+    scrollTop();
+  }
+
+  function drawFootballBonus(target) {
+    const p = data.arrivals[active];
+    if (!p || p.invited || p.footballBonus || !['half', 'full'].includes(target)) return;
+    const used = new Set(data.arrivals.map(player => player.footballBonus?.id).filter(Boolean));
+    const history = new Set(data.arrivals.flatMap(player => [player.current?.id, ...(player.seenIds || []), ...(player.completed || []).map(card => card.id)].filter(Boolean)).map(id => bankMap.get(id)?.display?.toLocaleLowerCase()).filter(Boolean));
+    const options = bank.filter(card => card.bonusOnly && !used.has(card.id) && !history.has(card.display.toLocaleLowerCase()));
+    if (!options.length) { root.insertAdjacentHTML('beforeend', '<p class="form-message" role="status">No unused football bonus words remain.</p>'); return; }
+    const card = options[Math.floor(Math.random() * options.length)];
+    p.footballBonus = { id: card.id, target, status: 'active' };
+    if (!save()) { p.footballBonus = null; footballBonusScreen(); return; }
+    footballBonusScreen();
+  }
+
   function selectCard(kind) {
     if (!['word', 'mission', 'wildcard'].includes(kind)) return;
     if (cardChoiceMode === 'first') { cardChoiceMode = null; finishQuiz(kind); return; }
@@ -1350,7 +1391,8 @@
   }
 
   function renderTrophyLog(player) {
-    const list = Array.isArray(player.completed) ? player.completed : [];
+    const list = Array.isArray(player.completed) ? [...player.completed] : [];
+    if (player.footballBonus && player.footballBonus.status !== 'active') list.push({ id: player.footballBonus.id, outcome: player.footballBonus.status, tier: 1, bonus: true });
     if (!list.length) return '';
     const nailed = getNailedCount(player);
     const caught = getCaughtCount(player);
@@ -1367,7 +1409,7 @@
         }</span>
           <div class="history-body">
             <div class="history-title">${esc(title)}</div>
-            <div class="history-meta">${isDone ? 'Nailed it' : 'Got caught'} · ${esc(tierLabel)}</div>
+            <div class="history-meta">${isDone ? 'Nailed it' : 'Got caught'} · ${entry.bonus ? 'Football bonus' : esc(tierLabel)}</div>
           </div>
         </li>`;
       })
@@ -1460,6 +1502,7 @@
       </div>
       ${warnStorage()}
       ${mainBlock}
+      <button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="football-bonus">⚽ Football bonus${p.footballBonus?.status === 'done' ? ' · completed' : ''}</button>
       <div class="var-panel">
         <p id="player-var-status" class="day-small" role="status">${esc(varHint(p))}</p>
         <button type="button" class="btn btn-ghost btn-lg" data-action="record-var">Record my VAR call</button>
@@ -1531,6 +1574,7 @@
         const curText = curCard
           ? `Active: ${cardTitle(curCard, p.current.targetTime)}`
           : 'Waiting to draw next card';
+        const bonusInfo = p.footballBonus ? `Football bonus (${p.footballBonus.target === 'half' ? 'half-time' : 'full-time'}): ${cardTitle(bankMap.get(p.footballBonus.id))} · ${p.footballBonus.status}` : 'No football bonus drawn';
         const logSummary = (p.completed || []).length
           ? (p.completed || [])
               .map(c => {
@@ -1542,6 +1586,7 @@
         return `<li>
           <div class="admin-card-head"><strong>${ord(rank + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
           <span>${esc(curText)}</span>
+          <div class="admin-log-mini">${esc(bonusInfo)}</div>
           <div class="admin-log-mini">${esc(logSummary)}</div>
           <div class="admin-log-mini">${getSkipsUsed(p)}/${skipAllowance(p)} skips · <span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
           <div class="admin-card-actions">
@@ -1810,7 +1855,19 @@
       if (data.arrivals[active].current) reveal(); else showCardChoice('next');
     }
 
-    if (action === 'pick-card') selectCard(button.dataset.kind);
+    if (action === 'pick-card') { if (button.dataset.kind === 'wildcard') confirmWildcard(); else selectCard(button.dataset.kind); }
+    if (action === 'confirm-wildcard') selectCard('wildcard');
+    if (action === 'cancel-wildcard') showCardChoice(cardChoiceMode);
+    if (action === 'football-bonus') footballBonusScreen();
+    if (action === 'football-back') reveal();
+    if (action === 'football-pick') drawFootballBonus(button.dataset.target);
+    if ((action === 'football-done' || action === 'football-caught') && data.arrivals[active]?.footballBonus?.status === 'active') {
+      if (new Date(Date.now()).getHours() < 15) { root.insertAdjacentHTML('beforeend', '<p class="form-message" role="status">The football bonus starts at 3:00pm.</p>'); return; }
+      const bonus = data.arrivals[active].footballBonus;
+      bonus.status = action === 'football-done' ? 'done' : 'caught';
+      if (!save()) bonus.status = 'active';
+      footballBonusScreen();
+    }
     if (action === 'cancel-choice') {
       const mode = cardChoiceMode; cardChoiceMode = null;
       if (mode === 'first') renderQuiz(); else reveal();
