@@ -382,8 +382,21 @@
     String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const keyFor = name => 'player:' + name.trim().toLocaleLowerCase();
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
-  const nextPosition = () => (guestMode ? invitePlace : data.arrivals.length + 1);
-  const currentPosition = () => (guestMode ? invitePlace : active + 1);
+  // Keep stored indices and invitation links stable; sort only the presentation and rank.
+  function sortedArrivals() {
+    return data.arrivals.map((player, index) => ({ player, index, time: normaliseTimeValue(player.arrivedAt) }))
+      .sort((a, b) => a.time && b.time ? a.time.localeCompare(b.time) || a.index - b.index : a.time ? -1 : b.time ? 1 : a.index - b.index);
+  }
+  function arrivalRank(index) {
+    const rank = sortedArrivals().findIndex(item => item.index === index);
+    return rank < 0 ? index + 1 : rank + 1;
+  }
+  const nextPosition = () => {
+    if (guestMode) return invitePlace;
+    const time = normaliseTimeValue(draft.arrivedAt);
+    return time ? 1 + data.arrivals.filter(player => { const t = normaliseTimeValue(player.arrivedAt); return t && t <= time; }).length : data.arrivals.length + 1;
+  };
+  const currentPosition = () => (guestMode ? invitePlace : arrivalRank(active));
 
   function setBackButtonVisible(visible) {
     if (backLink) backLink.hidden = !visible;
@@ -907,7 +920,8 @@
 
     setBackButtonVisible(true);
     const status = updateAdminStatus();
-    const firstTime = normaliseTimeValue(data.arrivals[0]?.arrivedAt);
+    const ordered = sortedArrivals();
+    const firstTime = ordered[0]?.time;
     root.innerHTML = `<div class="day-heading">
         <span class="eyebrow">For the whole day</span>
         <h1>The Late Arrival</h1>
@@ -922,13 +936,13 @@
       <div class="arrivals-head"><h2>Today’s arrivals</h2><span>${data.arrivals.length}</span></div>
       ${
         data.arrivals.length
-          ? `<div class="arrivals">${data.arrivals
-              .map((p, i) => {
+          ? `<div class="arrivals">${ordered
+              .map(({ player: p, index: i }, rank) => {
                 const timeHtml = p.arrivedAt ? `<span class="arrival-clock">${esc(p.arrivedAt)}</span>` : '';
-                const delta = i > 0 ? formatDelayFromFirst(p.arrivedAt, firstTime) : '';
+                const delta = rank > 0 ? formatDelayFromFirst(p.arrivedAt, firstTime) : '';
                 const deltaHtml = delta ? `<span class="arrival-delta">${esc(delta)}</span>` : '';
                 return `<button type="button" class="arrival" data-action="${p.invited ? 'invite-view' : 'view'}" data-index="${i}">
-                  <span class="arrival-number">${ord(i + 1)}</span>
+                  <span class="arrival-number">${ord(rank + 1)}</span>
                   <div class="arrival-main">
                     <div class="arrival-name-row">
                       <span class="arrival-name">${esc(p.name)}</span>
@@ -1457,12 +1471,12 @@
       /* No round game saved. */
     }
 
-    const local = data.arrivals
-      .map((p, index) => {
+    const local = sortedArrivals()
+      .map(({ player: p, index }, rank) => {
         const timePart = p.arrivedAt ? ` · ${esc(p.arrivedAt)}` : '';
         if (p.invited) {
           return `<li>
-            <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>Invited</span></div>
+            <div class="admin-card-head"><strong>${ord(rank + 1)} · ${esc(p.name)}${timePart}</strong><span>Invited</span></div>
             <span>Playing on their own phone. Calls here do not sync with their phone.</span>
             <div class="admin-log-mini"><span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
             <div class="admin-card-actions">
@@ -1484,7 +1498,7 @@
               .join(' · ')
           : 'No completed cards yet';
         return `<li>
-          <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
+          <div class="admin-card-head"><strong>${ord(rank + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
           <span>${esc(curText)}</span>
           <div class="admin-log-mini">${esc(logSummary)}</div>
           <div class="admin-log-mini">${getSkipsUsed(p)}/${skipAllowance(p)} skips · <span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
