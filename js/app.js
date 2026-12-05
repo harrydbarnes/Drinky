@@ -224,7 +224,7 @@
     },
     nav: {
       bar: $('#bottom-nav'),
-      buttons: $$('.nav-btn'),
+      buttons: $$('.nav-btn[data-screen]'),
     },
     emojiContainer: $('#emoji-container'),
     confettiContainer: $('#confetti-container'),
@@ -423,6 +423,11 @@
 
   // ─── Navigation ─────────────────────────────────────────────
   function showScreen(screenId) {
+    // Leaving a revealed task should not expose it when the phone is passed back.
+    if (screenId !== 'game' && screenId !== 'screen-game' && state.phase === 'task' && state.taskRevealed) {
+      state.taskRevealed = false;
+      saveState();
+    }
     Object.values(dom.screens).forEach(s => s.classList.remove('active'));
     const target = dom.screens[screenId] || document.getElementById(screenId);
     if (target) target.classList.add('active');
