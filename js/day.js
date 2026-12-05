@@ -2168,28 +2168,43 @@
           ? `Active: ${cardTitle(curCard, p.current.targetTime)}`
           : 'Waiting to draw next card';
         const bonuses = getFootballBonuses(p);
-        const bonusInfo =
-          bonuses.first || bonuses.second
-            ? FOOTBALL_HALVES.map(half => {
-                const b = bonuses[half];
-                return b
-                  ? `${FOOTBALL_HALF_META[half].short}: ${cardTitle(bankMap.get(b.id))} (${b.status})`
-                  : `${FOOTBALL_HALF_META[half].short}: not drawn`;
-              }).join(' · ')
-            : 'No football bonuses drawn';
-        const logSummary = (p.completed || []).length
+        const bonusItems = FOOTBALL_HALVES.map(half => {
+          const b = bonuses[half];
+          if (!b) return '';
+          const title = cardTitle(bankMap.get(b.id));
+          const isDone = b.status === 'done';
+          const btnHtml =
+            b.status === 'active'
+              ? ''
+              : `<button type="button" class="text-button admin-amend-btn" data-action="admin-flip-bonus" data-index="${index}" data-half="${half}">${
+                  isDone ? 'Flip to Caught' : 'Flip to Nailed'
+                }</button>`;
+          return `<div class="admin-amend-row">
+            <span>${esc(FOOTBALL_HALF_META[half].short)}: ${b.status === 'active' ? 'Active' : isDone ? '✓' : '✕'} ${esc(title)}</span>
+            ${btnHtml}
+          </div>`;
+        })
+          .filter(Boolean)
+          .join('');
+        const logRows = (p.completed || []).length
           ? (p.completed || [])
-              .map(c => {
+              .map((c, ci) => {
                 const mc = bankMap.get(c.id);
-                return `${c.outcome === 'done' ? '✓' : '✕'} ${mc ? cardTitle(mc, c.targetTime) : 'Card'}`;
+                const isDone = c.outcome === 'done';
+                return `<div class="admin-amend-row">
+                  <span>${isDone ? '✓' : '✕'} ${esc(mc ? cardTitle(mc, c.targetTime) : 'Card')}</span>
+                  <button type="button" class="text-button admin-amend-btn" data-action="admin-flip-card" data-index="${index}" data-card-index="${ci}">${
+                  isDone ? 'Flip to Caught' : 'Flip to Nailed'
+                }</button>
+                </div>`;
               })
-              .join(' · ')
-          : 'No completed cards yet';
+              .join('')
+          : '<div class="admin-log-mini">No completed cards yet</div>';
         return `<li>
           <div class="admin-card-head"><strong>${ord(rank + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
           <span>${esc(curText)}</span>
-          <div class="admin-log-mini">${esc(bonusInfo)}</div>
-          <div class="admin-log-mini">${esc(logSummary)}</div>
+          ${bonusItems ? `<div class="admin-amend-list">${bonusItems}</div>` : '<div class="admin-log-mini">No football bonuses drawn</div>'}
+          <div class="admin-amend-list">${logRows}</div>
           <div class="admin-log-mini">${getSkipsUsed(p)}/${skipAllowance(p)} skips · <span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
           <div class="admin-card-actions">
             <button type="button" class="text-button" data-action="admin-record-var" data-index="${index}">Record VAR for ${esc(p.name)}</button>
@@ -2517,6 +2532,27 @@
       } else {
         reveal();
       }
+    }
+
+    if (action === 'admin-flip-card' && !guestMode) {
+      const p = data.arrivals[Number(button.dataset.index)];
+      const ci = Number(button.dataset.cardIndex);
+      const entry = p && Array.isArray(p.completed) ? p.completed[ci] : null;
+      if (!entry) return;
+      entry.outcome = entry.outcome === 'done' ? 'caught' : 'done';
+      if (ci === p.completed.length - 1 && !p.current) p.lastOutcome = entry.outcome;
+      save();
+      adminView();
+    }
+
+    if (action === 'admin-flip-bonus' && !guestMode) {
+      const p = data.arrivals[Number(button.dataset.index)];
+      const half = button.dataset.half;
+      const b = p && FOOTBALL_HALVES.includes(half) ? getFootballBonuses(p)[half] : null;
+      if (!b || b.status === 'active') return;
+      b.status = b.status === 'done' ? 'caught' : 'done';
+      save();
+      adminView();
     }
 
     if (action === 'admin-record-var' && !guestMode) {

@@ -2332,3 +2332,28 @@ input::placeholder {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+.admin-amend-list {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-amend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.admin-amend-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-amend-btn {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
