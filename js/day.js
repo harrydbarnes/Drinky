@@ -4,7 +4,9 @@
 
   const KEY = 'drinky_late_arrival_v1';
   const PROFILE_KEY = 'drinky_local_pins_v1';
-  const MAX_SKIPS = 3;
+  const INITIAL_SKIPS = 3;
+  const SKIP_INTERVAL_MS = 2 * 60 * 60 * 1000;
+  const SKIPS_PER_INTERVAL = 2;
   const VAR_WINDOW_MS = 60 * 60 * 1000;
   const MAX_VAR_PER_HOUR = 2;
   const DEFAULT_PLAYERS = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
@@ -423,8 +425,23 @@
     return player.completed.filter(c => c.outcome === 'caught').length;
   }
 
+  function skipStartFromArrival(arrivedAt, fallback = Date.now()) {
+    const time = normaliseTimeValue(arrivedAt);
+    if (!time) return fallback;
+    const [hours, minutes] = time.split(':').map(Number);
+    const arrival = new Date(Date.now());
+    arrival.setHours(hours, minutes, 0, 0);
+    if (arrival.getTime() > Date.now()) arrival.setDate(arrival.getDate() - 1);
+    return arrival.getTime();
+  }
+
   function getSkipsUsed(player) {
-    return Number.isInteger(player.skipsUsed) ? Math.max(0, Math.min(MAX_SKIPS, player.skipsUsed)) : 0;
+    return Number.isInteger(player.skipsUsed) ? Math.max(0, player.skipsUsed) : 0;
+  }
+
+  function skipAllowance(player, now = Date.now()) {
+    const start = Number.isFinite(player.skipStartedAt) ? player.skipStartedAt : skipStartFromArrival(player.arrivedAt, now);
+    return INITIAL_SKIPS + SKIPS_PER_INTERVAL * Math.floor(Math.max(0, now - start) / SKIP_INTERVAL_MS);
   }
 
   function varStatus(player, now = Date.now()) {
@@ -548,7 +565,9 @@
 
         const answers = p.answers && typeof p.answers === 'object' ? { ...p.answers } : {};
         // Existing games have no skip/VAR history. Preserve every recorded value on reload.
-        const skipsUsed = Number.isInteger(p.skipsUsed) ? Math.max(0, Math.min(MAX_SKIPS, p.skipsUsed)) : 0;
+        const skipsUsed = Number.isInteger(p.skipsUsed) ? Math.max(0, p.skipsUsed) : 0;
+        const skipStartedAt = Number.isFinite(p.skipStartedAt) ? p.skipStartedAt : skipStartFromArrival(arrivedAt, p.current?.drawnAt || Date.now());
+        if (!Number.isFinite(p.skipStartedAt)) dirty = true;
         const varCalls = Array.isArray(p.varCalls) ? p.varCalls.filter(t => Number.isFinite(t) && t > 0) : [];
         const completed = Array.isArray(p.completed)
           ? p.completed
@@ -595,6 +614,7 @@
           current,
           completed,
           skipsUsed,
+          skipStartedAt,
           varCalls,
           seenIds,
           lastOutcome: p.lastOutcome === 'caught' || p.lastOutcome === 'done' ? p.lastOutcome : null,
@@ -651,7 +671,7 @@
     const caught = getCaughtCount(p);
     const parts = [`<span class="arrival-score${completed ? '' : ' is-neutral'}">${completed ? '✓ ' : ''}${completed} completed</span>`];
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
-    const stats = [`<span class="arrival-stat">${getSkipsUsed(p)}/${MAX_SKIPS} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
+    const stats = [`<span class="arrival-stat">${getSkipsUsed(p)}/${skipAllowance(p)} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
     if (!p.current) stats.push('<span>Ready to draw</span>');
     return `<div class="arrival-meta arrival-meta-stacked"><div class="arrival-meta-row">${parts.join('')}</div><div class="arrival-meta-row">${stats.join('')}</div></div>`;
   }
@@ -1142,6 +1162,7 @@
     data.arrivals.push({
       name: draft.name,
       arrivedAt,
+      skipStartedAt: skipStartFromArrival(arrivedAt),
       answers,
       current,
       completed: [],
@@ -1320,7 +1341,7 @@
         }
         <div class="day-actions-stack">
           <button type="button" class="btn btn-primary btn-lg" data-action="home">${hideLabel}</button>
-          <button type="button" class="btn btn-ghost btn-lg" data-action="swap" ${getSkipsUsed(p) >= MAX_SKIPS ? 'disabled' : ''}>${getSkipsUsed(p) >= MAX_SKIPS ? 'No skips left' : `Skip card · ${MAX_SKIPS - getSkipsUsed(p)} left`}</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-action="swap" ${getSkipsUsed(p) >= skipAllowance(p) ? 'disabled' : ''}>${getSkipsUsed(p) >= skipAllowance(p) ? 'No skips left yet' : `Skip card · ${skipAllowance(p) - getSkipsUsed(p)} left`}</button>
         </div>`;
     } else {
       const busted = p.lastOutcome === 'caught';
@@ -1361,6 +1382,16 @@
       </div>
       ${renderTrophyLog(p)}`;
     scrollTop();
+    const swapButton = root.querySelector('[data-action="swap"]');
+    if (swapButton && swapButton.disabled) {
+      const started = p.skipStartedAt || skipStartFromArrival(p.arrivedAt);
+      const intervals = Math.floor(Math.max(0, Date.now() - started) / SKIP_INTERVAL_MS);
+      const nextGrant = started + (intervals + 1) * SKIP_INTERVAL_MS;
+      swapButton.textContent = `More skips at ${new Date(nextGrant).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+      setTimeout(() => {
+        if (swapButton.isConnected && root.querySelector('[data-action="swap"]') === swapButton) reveal();
+      }, Math.max(0, nextGrant - Date.now()) + 50);
+    }
   }
 
   function adminGate() {
@@ -1428,7 +1459,7 @@
           <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
           <span>${esc(curText)}</span>
           <div class="admin-log-mini">${esc(logSummary)}</div>
-          <div class="admin-log-mini">${getSkipsUsed(p)}/${MAX_SKIPS} skips · <span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
+          <div class="admin-log-mini">${getSkipsUsed(p)}/${skipAllowance(p)} skips · <span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
           <div class="admin-card-actions">
             <button type="button" class="text-button" data-action="admin-record-var" data-index="${index}">Record VAR for ${esc(p.name)}</button>
             <button type="button" class="text-button" data-action="reset-player-pin" data-name="${esc(p.name)}">Reset PIN</button>
@@ -1733,9 +1764,9 @@
 
     if (action === 'swap' && data.arrivals[active]) {
       const p = data.arrivals[active];
-      if (!p.current || getSkipsUsed(p) >= MAX_SKIPS) return;
+      if (!p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
       confirmTwice(button, 'Tap again to use one skip', () => {
-        if (!p.current || getSkipsUsed(p) >= MAX_SKIPS) return;
+        if (!p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
         const previous = { current: p.current, seenIds: [...(p.seenIds || [])], missionId: p.missionId, skipsUsed: p.skipsUsed, done: p.done };
         const oldId = p.current.id;
         p.seenIds = p.seenIds || [];

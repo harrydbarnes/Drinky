@@ -11,7 +11,7 @@ Cards scale across four tiers (`Warm-Up`, `Getting Tricky`, `Late Penalty`, and 
 - Comfort answers cap loud social missions without downgrading late-arrival secret words or timed cues.
 - **Mark off & draw again:** Once you pull off a card, tap **Nailed it** (or **Got caught** if someone clocks you) to log it to your personal tally and draw a fresh card. Each nailed card steps your personal tier up by one.
 
-Each player can skip up to three cards per game. The skip counter starts when this feature is introduced because earlier swaps were not recorded. Players or the host admin can record a VAR call when someone challenges another player; each caller can use at most two calls in any rolling 60-minute period. Records stay with the game on that device.
+Each player starts with three skips and earns two more for every two hours since their logged arrival. Unused skips carry over. The skip counter starts when this feature is introduced because earlier swaps were not recorded. Players or the host admin can record a VAR call when someone challenges another player; each caller can use at most two calls in any rolling 60-minute period. Records stay with the game on that device.
 
 The host can invite a player to their own phone by creating an individual link (`?invite=...&arrival=...&name=...&time=...`) when that person arrives. Invited players keep everything privately on their own browser behind a tap-to-reveal privacy card instead of a PIN, and can mark off cards and draw new ones locally. Devices do not sync: the host cannot see guest cards, card totals, or check whether a link was opened.
 
