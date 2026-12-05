@@ -1977,3 +1977,5 @@ input::placeholder {
 .football-notice strong { color: var(--text-primary); font-size: .95rem; }
 .football-notice span { color: var(--text-secondary); font-size: .85rem; }
 .football-notice small { color: var(--text-muted); font-size: .72rem; }
+
+.halftime-reminder { margin: 16px 0; padding: 12px 14px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--bg-card-inner); color: var(--text-primary); font-size: .9rem; line-height: 1.45; }

@@ -350,6 +350,8 @@
   let step = 0;
   let guestRevealed = false;
   let setupReveal = false;
+  let lastUndo = null;
+  const UNDO_WINDOW_MS = 30000;
   let cardChoiceMode = null;
   let storageAvailable = true;
   let transitionTimer = null;
@@ -493,11 +495,39 @@
     return `${status.total} VAR ${status.total === 1 ? 'call' : 'calls'} · ${status.recent}/${MAX_VAR_PER_HOUR} in the last hour${available}`;
   }
 
+  function setUndo(player, label, apply) {
+    lastUndo = { player, label, apply, expires: Date.now() + UNDO_WINDOW_MS };
+  }
+  function undoHtml(player, admin = false) {
+    if (!lastUndo || Date.now() >= lastUndo.expires || (!admin && lastUndo.player !== player)) return '';
+    if (admin && lastUndo.label !== 'VAR call') return '';
+    return `<button type="button" class="btn btn-ghost btn-lg day-cancel undo-action" data-action="${admin ? 'undo-admin' : 'undo-last'}">Undo ${esc(lastUndo.label)} · 30 sec</button>`;
+  }
+  function undoLast(player, admin = false) {
+    const item = lastUndo;
+    if (!item || Date.now() >= item.expires || (!admin && item.player !== player) || (admin && item.label !== 'VAR call')) { lastUndo = null; return false; }
+    const before = JSON.parse(JSON.stringify(item.player));
+    if (!item.apply()) { lastUndo = null; return false; }
+    if (!save()) { Object.assign(item.player, before); lastUndo = null; return false; }
+    lastUndo = null;
+    return true;
+  }
+  function expireUndoButton() {
+    const button = root.querySelector('.undo-action');
+    if (!button || !lastUndo) return;
+    setTimeout(() => { if (button.isConnected && (!lastUndo || Date.now() >= lastUndo.expires)) button.remove(); }, Math.max(0, lastUndo.expires - Date.now()) + 50);
+  }
+
   function recordVar(player) {
     if (!player || varStatus(player).recent >= MAX_VAR_PER_HOUR) return 'limit';
     if (!Array.isArray(player.varCalls)) player.varCalls = [];
     player.varCalls.push(Date.now());
     if (!save()) { player.varCalls.pop(); return 'storage'; }
+    const timestamp = player.varCalls[player.varCalls.length - 1], count = player.varCalls.length;
+    setUndo(player, 'VAR call', () => {
+      if (player.varCalls.length !== count || player.varCalls[count - 1] !== timestamp) return false;
+      player.varCalls.pop(); return true;
+    });
     return 'ok';
   }
 
@@ -718,6 +748,7 @@
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
     const stats = [`<span class="arrival-skip" aria-label="${getSkipsUsed(p)} of ${skipAllowance(p)} skips used"><span aria-hidden="true">↪</span> ${getSkipsUsed(p)}/${skipAllowance(p)} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
     if (p.footballBonus?.status === 'done') stats.push('<span class="arrival-stat">⚽ Bonus done</span>');
+    else if (!p.footballBonus) stats.push('<span class="arrival-stat">⚽ Bonus to draw</span>');
     if (!p.current) stats.push('<span>Ready to draw</span>');
     return `<div class="arrival-meta arrival-meta-stacked"><div class="arrival-meta-row">${parts.join('')}</div><div class="arrival-meta-row">${stats.join('')}</div></div>`;
   }
@@ -921,6 +952,21 @@
     }
   }
 
+  function updateHalftimeReminder(element) {
+    if (!element || !element.isConnected) return;
+    const now = new Date(Date.now()), minutes = now.getHours() * 60 + now.getMinutes();
+    const half = 15 * 60 + 45, restart = 16 * 60;
+    if (minutes >= half && minutes < restart) {
+      element.hidden = false;
+      element.textContent = '⚽ Half-time check: if the whistle has gone, mark any half-time football bonus.';
+    } else { element.hidden = true; }
+    const nextMinutes = minutes < half ? half : minutes < restart ? restart : null;
+    if (nextMinutes !== null) {
+      const next = new Date(now.getTime()); next.setHours(Math.floor(nextMinutes / 60), nextMinutes % 60, 0, 0);
+      setTimeout(() => updateHalftimeReminder(element), Math.max(0, next.getTime() - now.getTime()) + 50);
+    }
+  }
+
   function home() {
     clearTimeout(transitionTimer);
     resetPinFlow();
@@ -941,6 +987,7 @@
         <p>Pass the phone as each person arrives, or send private phone links. Nail your card to draw an even harder one.</p>
       </div>
       ${warnStorage()}
+      <div id="halftime-reminder" class="halftime-reminder" role="status" hidden></div>
       <p class="day-note">Five questions. Early birds start gentle; later arrivals get weirder secret words and timed cues.</p>
       <div class="day-actions-stack">
         <button type="button" class="btn btn-primary btn-lg" data-action="new">${data.arrivals.length ? 'Next arrival' : 'First arrival'} →</button>
@@ -975,6 +1022,7 @@
         <button type="button" class="text-button" data-action="admin">Host admin</button>
         <p class="day-small">${esc(status)}</p>
       </div>`;
+    updateHalftimeReminder(document.getElementById('halftime-reminder'));
     scrollTop();
   }
 
@@ -1257,7 +1305,8 @@
     } else {
       content = `<p class="day-note">Draw now, then use your word after 3:00pm. Your current card stays active. Choose a deadline before seeing it.</p><div class="choice-stack"><button class="card-choice" data-action="football-pick" data-target="half"><strong>Half-time whistle</strong><span>Say it before half-time</span></button><button class="card-choice" data-action="football-pick" data-target="full"><strong>Full-time whistle</strong><span>Say it before full-time</span></button></div>`;
     }
-    root.innerHTML = `<button type="button" class="text-button player-back" data-action="football-back">← Back to my card</button><div class="day-heading compact"><span class="eyebrow">One extra card</span><h1>Football bonus ⚽</h1></div>${warnStorage()}${content}`;
+    root.innerHTML = `<button type="button" class="text-button player-back" data-action="football-back">← Back to my card</button><div class="day-heading compact"><span class="eyebrow">One extra card</span><h1>Football bonus ⚽</h1></div>${warnStorage()}${content}${undoHtml(p)}`;
+    expireUndoButton();
     scrollTop();
   }
 
@@ -1302,6 +1351,13 @@
     else setupReveal = false;
     p.lastOutcome = null; p.done = false;
     if (!save()) Object.assign(p, previous);
+    else if (swapping) {
+      const newId = p.current?.id, newCount = p.skipsUsed;
+      setUndo(p, 'skip', () => {
+        if (p.current?.id !== newId || p.skipsUsed !== newCount) return false;
+        const seen = [...p.seenIds]; Object.assign(p, previous); p.seenIds = seen; return true;
+      });
+    } else lastUndo = null;
     cardChoiceMode = null;
     reveal();
   }
@@ -1526,12 +1582,14 @@
       </div>
       ${warnStorage()}
       ${mainBlock}
+      ${undoHtml(p)}
       <button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="football-bonus">⚽ Football bonus${p.footballBonus?.status === 'done' ? ' · completed' : ''}</button>
       <div class="var-panel">
         <p id="player-var-status" class="day-small" role="status">${esc(varHint(p))}</p>
         <button type="button" class="btn btn-ghost btn-lg" data-action="record-var">Record my VAR call</button>
       </div>
       ${renderTrophyLog(p)}`;
+    expireUndoButton();
     scrollTop();
     const swapButton = root.querySelector('[data-action="swap"]');
     if (swapButton && swapButton.disabled) {
@@ -1641,12 +1699,14 @@
         <h1>Admin view</h1>
         <p>Only cards and games stored on this phone are shown.</p>
       </div>
+      ${undoHtml(null, true)}
       <h2 class="admin-title">Late Arrival</h2>
       <ul class="admin-list">${local || '<li>No arrivals yet.</li>'}</ul>
       <h2 class="admin-title">Rounds game</h2>
       <ul class="admin-list">${classicList || '<li>No round game saved.</li>'}</ul>
       <button type="button" class="btn btn-primary btn-lg" data-action="home">Lock and return →</button>
       <button type="button" class="text-button close-mission" data-action="change-admin-pin">Change admin PIN</button>`;
+    expireUndoButton();
     scrollTop();
   }
 
@@ -1857,6 +1917,7 @@
       if (!p.current) return;
       const card = bankMap.get(p.current.id);
       const outcome = action === 'mark-done' ? 'done' : 'caught';
+      const previous = { current: p.current, missionId: p.missionId, lastOutcome: p.lastOutcome, done: p.done };
       p.completed = p.completed || [];
       p.completed.push({
         id: p.current.id,
@@ -1871,7 +1932,12 @@
       p.missionId = null;
       p.lastOutcome = outcome;
       p.done = true;
-      save();
+      const entry = p.completed[p.completed.length - 1];
+      if (save() && outcome === 'caught') setUndo(p, 'caught result', () => {
+        if (p.current || p.completed[p.completed.length - 1] !== entry) return false;
+        p.completed.pop(); Object.assign(p, previous); return true;
+      });
+      else if (outcome !== 'caught') lastUndo = null;
       reveal();
     }
 
@@ -1890,12 +1956,20 @@
       const bonus = data.arrivals[active].footballBonus;
       bonus.status = action === 'football-done' ? 'done' : 'caught';
       if (!save()) bonus.status = 'active';
+      else if (bonus.status === 'caught') setUndo(data.arrivals[active], 'caught result', () => {
+        if (bonus.status !== 'caught') return false;
+        bonus.status = 'active'; return true;
+      });
+      else lastUndo = null;
       footballBonusScreen();
     }
     if (action === 'cancel-choice') {
       const mode = cardChoiceMode; cardChoiceMode = null;
       if (mode === 'first') renderQuiz(); else reveal();
     }
+
+    if (action === 'undo-last' && data.arrivals[active]) { undoLast(data.arrivals[active]); reveal(); }
+    if (action === 'undo-admin' && !guestMode) { undoLast(null, true); adminView(); }
 
     if (action === 'record-var' && data.arrivals[active]) {
       const p = data.arrivals[active];

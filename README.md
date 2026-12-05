@@ -34,3 +34,5 @@ The Late Arrival deck contains 454 cards. On a shared phone, cards seen by any p
 On each draw, choose a word, a mission or a wildcard. Wildcards can be words, missions or timed challenges. Skipping lets the player choose again and only consumes a skip when the new card is drawn.
 
 A separate football bonus can be drawn ahead of time and starts at 3pm local time. Each player can choose half-time or full-time before drawing one bonus word, alongside their ordinary card. Players use the actual match whistle and mark the result themselves; there is no live match or whistle detection. A completed bonus adds one to the completed tally.
+
+Accidental skips, VAR calls and caught results can be undone for 30 seconds on the same phone. This undo window is temporary and does not survive a refresh. The arrivals list indicates who has yet to draw their football bonus, and a clock-based half-time reminder appears around 3:45–4pm; use the actual match whistle.
