@@ -1954,3 +1954,15 @@ input::placeholder {
 .arrival-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .arrival-skip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(119, 177, 222, .35); border-radius: 6px; padding: 2px 6px; color: #add7f4; background: rgba(119, 177, 222, .1); font-size: .7rem; font-weight: 800; white-space: nowrap; }
+
+/* Keep secondary counts quieter than completed and caught cards. */
+.arrival-skip, .arrival-var {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 1px 2px;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.arrival-skip > span, .arrival-var-icon { color: var(--text-secondary); opacity: .7; }
