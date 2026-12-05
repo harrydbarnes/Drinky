@@ -4,6 +4,9 @@
 
   const KEY = 'drinky_late_arrival_v1';
   const PROFILE_KEY = 'drinky_local_pins_v1';
+  const MAX_SKIPS = 3;
+  const VAR_WINDOW_MS = 60 * 60 * 1000;
+  const MAX_VAR_PER_HOUR = 2;
   const DEFAULT_PLAYERS = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
 
   const TIER_META = {
@@ -420,6 +423,30 @@
     return player.completed.filter(c => c.outcome === 'caught').length;
   }
 
+  function getSkipsUsed(player) {
+    return Number.isInteger(player.skipsUsed) ? Math.max(0, Math.min(MAX_SKIPS, player.skipsUsed)) : 0;
+  }
+
+  function varStatus(player, now = Date.now()) {
+    const calls = Array.isArray(player.varCalls) ? player.varCalls : [];
+    const recent = calls.filter(time => Number.isFinite(time) && time > now - VAR_WINDOW_MS && time <= now).sort((a, b) => a - b);
+    return { total: calls.length, recent: recent.length, nextAt: recent.length >= MAX_VAR_PER_HOUR ? recent[0] + VAR_WINDOW_MS : null };
+  }
+
+  function varHint(player) {
+    const status = varStatus(player);
+    const available = status.nextAt ? ` · next at ${new Date(status.nextAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : '';
+    return `${status.total} VAR ${status.total === 1 ? 'call' : 'calls'} · ${status.recent}/${MAX_VAR_PER_HOUR} in the last hour${available}`;
+  }
+
+  function recordVar(player) {
+    if (!player || varStatus(player).recent >= MAX_VAR_PER_HOUR) return 'limit';
+    if (!Array.isArray(player.varCalls)) player.varCalls = [];
+    player.varCalls.push(Date.now());
+    if (!save()) { player.varCalls.pop(); return 'storage'; }
+    return 'ok';
+  }
+
   function getEffectiveTier(position, nailedCount) {
     return Math.min(4, getBaseTier(position) + Math.max(0, nailedCount));
   }
@@ -514,11 +541,15 @@
             name: p.name.trim().slice(0, 20),
             invited: true,
             token: typeof p.token === 'string' ? p.token : makeToken(),
+            varCalls: Array.isArray(p.varCalls) ? p.varCalls.filter(t => Number.isFinite(t) && t > 0) : [],
             ...(arrivedAt ? { arrivedAt } : {}),
           };
         }
 
         const answers = p.answers && typeof p.answers === 'object' ? { ...p.answers } : {};
+        // Existing games have no skip/VAR history. Preserve every recorded value on reload.
+        const skipsUsed = Number.isInteger(p.skipsUsed) ? Math.max(0, Math.min(MAX_SKIPS, p.skipsUsed)) : 0;
+        const varCalls = Array.isArray(p.varCalls) ? p.varCalls.filter(t => Number.isFinite(t) && t > 0) : [];
         const completed = Array.isArray(p.completed)
           ? p.completed
               .filter(c => c && typeof c === 'object' && bankMap.has(c.id))
@@ -563,6 +594,8 @@
           answers,
           current,
           completed,
+          skipsUsed,
+          varCalls,
           seenIds,
           lastOutcome: p.lastOutcome === 'caught' || p.lastOutcome === 'done' ? p.lastOutcome : null,
           missionId: current ? current.id : null,
@@ -613,11 +646,13 @@
   }
 
   function renderArrivalBadge(p) {
-    if (p.invited) return '<div class="arrival-meta"><span>Own phone · tally not synced</span></div>';
+    if (p.invited) return `<div class="arrival-meta"><span>Own phone · tallies not synced</span><span class="arrival-stat">VAR ${varStatus(p).total} (here)</span></div>`;
     const completed = getNailedCount(p);
     const caught = getCaughtCount(p);
-    const parts = [`<span class="arrival-score">✓ ${completed} completed</span>`];
+    const parts = [`<span class="arrival-score${completed ? '' : ' is-neutral'}">${completed ? '✓ ' : ''}${completed} completed</span>`];
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
+    parts.push(`<span class="arrival-stat">${getSkipsUsed(p)}/${MAX_SKIPS} skips</span>`);
+    parts.push(`<span class="arrival-stat">VAR ${varStatus(p).total}</span>`);
     if (!p.current) parts.push('<span>Ready to draw</span>');
     return `<div class="arrival-meta">${parts.join('')}</div>`;
   }
@@ -1286,7 +1321,7 @@
         }
         <div class="day-actions-stack">
           <button type="button" class="btn btn-primary btn-lg" data-action="home">${hideLabel}</button>
-          <button type="button" class="btn btn-ghost btn-lg" data-action="swap">Swap card</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-action="swap" ${getSkipsUsed(p) >= MAX_SKIPS ? 'disabled' : ''}>${getSkipsUsed(p) >= MAX_SKIPS ? 'No skips left' : `Skip card · ${MAX_SKIPS - getSkipsUsed(p)} left`}</button>
         </div>`;
     } else {
       const busted = p.lastOutcome === 'caught';
@@ -1320,6 +1355,10 @@
       </div>
       ${warnStorage()}
       ${mainBlock}
+      <div class="var-panel">
+        <p id="player-var-status" class="day-small" role="status">${esc(varHint(p))}</p>
+        <button type="button" class="btn btn-ghost btn-lg" data-action="record-var">Record my VAR call</button>
+      </div>
       ${renderTrophyLog(p)}`;
     scrollTop();
   }
@@ -1365,8 +1404,10 @@
         if (p.invited) {
           return `<li>
             <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>Invited</span></div>
-            <span>Playing on their own phone</span>
+            <span>Playing on their own phone. Calls here do not sync with their phone.</span>
+            <div class="admin-log-mini"><span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
             <div class="admin-card-actions">
+              <button type="button" class="text-button" data-action="admin-record-var" data-index="${index}">Record VAR for ${esc(p.name)}</button>
               <button type="button" class="text-button danger" data-action="remove-arrival" data-index="${index}">Remove invite</button>
             </div>
           </li>`;
@@ -1387,7 +1428,9 @@
           <div class="admin-card-head"><strong>${ord(index + 1)} · ${esc(p.name)}${timePart}</strong><span>${getNailedCount(p)} nailed</span></div>
           <span>${esc(curText)}</span>
           <div class="admin-log-mini">${esc(logSummary)}</div>
+          <div class="admin-log-mini">${getSkipsUsed(p)}/${MAX_SKIPS} skips · <span id="admin-var-${index}" role="status">${esc(varHint(p))}</span></div>
           <div class="admin-card-actions">
+            <button type="button" class="text-button" data-action="admin-record-var" data-index="${index}">Record VAR for ${esc(p.name)}</button>
             <button type="button" class="text-button" data-action="reset-player-pin" data-name="${esc(p.name)}">Reset PIN</button>
             <button type="button" class="text-button danger" data-action="remove-arrival" data-index="${index}">Remove player</button>
           </div>
@@ -1666,19 +1709,48 @@
       reveal();
     }
 
+    if (action === 'record-var' && data.arrivals[active]) {
+      const p = data.arrivals[active];
+      const result = recordVar(p);
+      if (result !== 'ok') {
+        const status = document.getElementById('player-var-status');
+        if (status) status.textContent = result === 'storage' ? 'Could not save the VAR call on this phone.' : 'VAR limit reached. ' + varHint(p);
+      } else {
+        reveal();
+      }
+    }
+
+    if (action === 'admin-record-var' && !guestMode) {
+      const index = Number(button.dataset.index), p = data.arrivals[index];
+      const result = recordVar(p);
+      if (result !== 'ok') {
+        const status = document.getElementById('admin-var-' + index);
+        if (status && p) status.textContent = result === 'storage' ? 'Could not save the VAR call on this phone.' : 'VAR limit reached. ' + varHint(p);
+      } else {
+        adminView();
+      }
+    }
+
     if (action === 'swap' && data.arrivals[active]) {
       const p = data.arrivals[active];
-      const oldId = p.current ? p.current.id : null;
-      p.seenIds = p.seenIds || [];
-      if (oldId && !p.seenIds.includes(oldId)) p.seenIds.push(oldId);
-      const exclude = [...p.seenIds, ...activeIdsOtherThan(active)];
-      const nextCard = choose(p.answers, currentPosition(), exclude, getNailedCount(p), oldId);
-      p.current = makeCardInstance(nextCard);
-      if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
-      p.missionId = p.current ? p.current.id : null;
-      p.done = false;
-      save();
-      reveal();
+      if (!p.current || getSkipsUsed(p) >= MAX_SKIPS) return;
+      confirmTwice(button, 'Tap again to use one skip', () => {
+        if (!p.current || getSkipsUsed(p) >= MAX_SKIPS) return;
+        const previous = { current: p.current, seenIds: [...(p.seenIds || [])], missionId: p.missionId, skipsUsed: p.skipsUsed, done: p.done };
+        const oldId = p.current.id;
+        p.seenIds = p.seenIds || [];
+        if (!p.seenIds.includes(oldId)) p.seenIds.push(oldId);
+        const exclude = [...p.seenIds, ...activeIdsOtherThan(active)];
+        const nextCard = choose(p.answers, currentPosition(), exclude, getNailedCount(p), oldId);
+        if (!nextCard) return;
+        p.current = makeCardInstance(nextCard);
+        if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
+        p.missionId = p.current ? p.current.id : null;
+        p.skipsUsed = getSkipsUsed(p) + 1;
+        p.done = false;
+        if (!save()) Object.assign(p, previous);
+        reveal();
+      });
     }
 
     if (action === 'reset') {

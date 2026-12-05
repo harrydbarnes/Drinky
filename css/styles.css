@@ -1938,3 +1938,9 @@ input::placeholder {
 .card-explainer { padding: 18px 20px; display: grid; gap: 14px; }
 .card-explainer p { color: var(--text-secondary); line-height: 1.5; }
 .card-explainer strong { color: var(--text-primary); }
+
+/* Neutral zero counts and compact game statistics */
+.arrival-score.is-neutral { background: var(--bg-card-inner); color: var(--text-secondary); }
+.arrival-stat { color: var(--text-secondary); font-size: .74rem; font-weight: 600; white-space: nowrap; }
+.var-panel { margin: 20px 0 0; }
+.var-panel .day-small { margin: 0 0 8px; }
