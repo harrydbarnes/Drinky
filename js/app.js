@@ -132,6 +132,28 @@
     { text: "Never have I ever turned up over 30 minutes late to meet mates; anyone who has takes 1 sip.", type: "read", difficulty: ["easy", "medium", "hard"], adventure: ["spicy", "wild"], category: "truth", drinks: 1, drinkMode: "penalty" },
     { text: "Two truths and a lie about pubs, nights out, or holidays; wrong guessers take 1 sip.", type: "read", difficulty: ["medium", "hard"], adventure: ["spicy", "wild"], category: "truth", drinks: 1, drinkMode: "penalty" },
     { text: "Tongue twister: ‘Red lorry, yellow lorry’ three times fast. Stumble and take 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "dare", drinks: 2, drinkMode: "penalty" },
+
+    // ── PUB, MATCHDAY & COLD-WEATHER EXPANSION ──
+    { text: "Hold both hands around your glass for 10 seconds as if thawing out from freezing drizzle, then take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "drink", drinks: 1 },
+    { text: "Name 4 pub side dishes (chips, onion rings, etc.) in 6 seconds. Miss one and take 1 sip.", type: "read", difficulty: ["easy"], adventure: ["mild"], category: "category", drinks: 1, drinkMode: "penalty" },
+    { text: "Pick the person dressed warmest for the weather; they nominate who takes 1 sip.", type: "read", difficulty: ["easy"], adventure: ["spicy"], category: "social", drinks: 1 },
+    { text: "Without anyone noticing, ask someone if they’ve checked the live score or the weather.", type: "secret", difficulty: ["easy"], adventure: ["mild", "spicy"], category: "secret", drinks: 0 },
+    { text: "Deliver a 10-second matchday transfer-deadline update about getting the next round in, or take 2 sips.", type: "read", difficulty: ["easy", "medium"], adventure: ["wild"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Name 5 hot drinks or winter warmers in 8 seconds. Stumble and take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["mild"], category: "category", drinks: 2, drinkMode: "penalty" },
+    { text: "Rank your top 3 hangover or post-pub foods in 10 seconds without hesitating — hesitate and take 2 sips.", type: "read", difficulty: ["medium"], adventure: ["spicy"], category: "truth", drinks: 2, drinkMode: "penalty" },
+    { text: "Do a slow-motion VAR check gesture and overturn or award the last joke at the table.", type: "read", difficulty: ["medium"], adventure: ["spicy", "wild"], category: "group", drinks: 0 },
+    { text: "Without anyone noticing, adjust an empty coaster three separate times before the next round.", type: "secret", difficulty: ["medium"], adventure: ["mild", "spicy"], category: "secret", drinks: 0 },
+    { text: "Everyone wearing boots or a winter coat takes 1 sip.", type: "read", difficulty: ["easy", "medium"], adventure: ["mild", "spicy"], category: "drink", drinks: 1 },
+    { text: "Name 6 football managers past or present in 10 seconds. Run dry and take 3 sips.", type: "read", difficulty: ["hard"], adventure: ["mild"], category: "category", drinks: 3, drinkMode: "penalty" },
+    { text: "Give a dramatic 15-second pitch on why garlic bread or loaded fries belong with every round, then take 2 sips.", type: "read", difficulty: ["medium", "hard"], adventure: ["mild", "spicy"], category: "drink", drinks: 2 },
+    { text: "Without anyone noticing, get another player to agree that ‘it’s actually proper chilly out there’.", type: "secret", difficulty: ["hard"], adventure: ["mild", "spicy"], category: "secret", drinks: 0 },
+    { text: "Commentate the next person taking a sip like it’s a 90th-minute winner; break early and take 2 sips.", type: "read", difficulty: ["hard"], adventure: ["spicy", "wild"], category: "dare", drinks: 2, drinkMode: "penalty" },
+    { text: "Tell the table the pettiest reason you’d turn down a pub seat (draughty door, pillar view, sticky table, etc.).", type: "read", difficulty: ["hard"], adventure: ["mild", "spicy"], category: "truth", drinks: 0 },
+    { text: "Hold an imaginary pint steady with outstretched arm for 20 seconds while telling a story; drop it and take 3 sips.", type: "read", difficulty: ["hard", "extreme"], adventure: ["spicy"], category: "dare", drinks: 3, drinkMode: "penalty" },
+    { text: "Without anyone noticing, work both ‘stoppage time’ and ‘gravy’ into one natural sentence.", type: "secret", difficulty: ["extreme"], adventure: ["spicy", "wild"], category: "secret", drinks: 0 },
+    { text: "Name 8 football clubs, cities, or pub chains starting with S or C in 15 seconds. Fail and take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["mild", "spicy"], category: "category", drinks: 3, drinkMode: "penalty" },
+    { text: "Keep your coat zipped up to the chin or hold your scarf like a touchline boss until your next turn, or take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "group", drinks: 3, drinkMode: "penalty" },
+    { text: "Give a 20-second post-match pundit breakdown of tonight’s food order as if reviewing a Champions League tie, then take 3 sips.", type: "read", difficulty: ["extreme"], adventure: ["wild"], category: "drink", drinks: 3 },
   ];
 
   // ─── Celebration Particles (public/non-secret rounds only) ───

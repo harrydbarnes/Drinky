@@ -40,6 +40,18 @@
     { id: 'w1_palaver', tier: 1, type: 'word', display: 'palaver', text: 'Casually call getting everyone sorted a “palaver”.', tags: ['observer', 'quiet'] },
     { id: 'w1_skedaddle', tier: 1, type: 'word', display: 'skedaddle', text: 'Slip “skedaddle” into a sentence about leaving or moving spots.', tags: ['mate', 'mild'] },
     { id: 'w1_blunder', tier: 1, type: 'word', display: 'blunder', text: 'Use the word “blunder” about food, drinks, or the match.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'w1_fiasco', tier: 1, type: 'word', display: 'fiasco', text: 'Call a minor delay, food mix-up, or walk here a “fiasco”.', tags: ['spurs', 'united'] },
+    { id: 'w1_loophole', tier: 1, type: 'word', display: 'loophole', text: 'Work “loophole” naturally into pub or round-buying chat.', tags: ['boss', 'observer'] },
+    { id: 'w1_whiplash', tier: 1, type: 'word', display: 'whiplash', text: 'Mention getting “whiplash” from the temperature change or a hot take.', tags: ['mate', 'upforit'] },
+    { id: 'w1_jamboree', tier: 1, type: 'word', display: 'jamboree', text: 'Refer to tonight’s meet-up or the matchday crowd as a “jamboree”.', tags: ['mate', 'mild'] },
+    { id: 'w1_stampede', tier: 1, type: 'word', display: 'stampede', text: 'Use “stampede” about people heading to the bar or leaving at full-time.', tags: ['spurs', 'united'] },
+    { id: 'w1_dilemma', tier: 1, type: 'word', display: 'dilemma', text: 'Call choosing what to eat or drink a serious “dilemma”.', tags: ['quiet', 'observer'] },
+    { id: 'w1_smuggle', tier: 1, type: 'word', display: 'smuggle', text: 'Casually say “smuggle” in an ordinary sentence.', tags: ['lucia', 'jason'] },
+    { id: 'w1_carnage', tier: 1, type: 'word', display: 'carnage', text: 'Describe a messy tray of food or the bar queue as “carnage”.', tags: ['bold', 'mate'] },
+    { id: 'w1_deja_vu', tier: 1, type: 'word', display: 'déjà vu', text: 'Claim you’re having “déjà vu” about something totally routine.', tags: ['observer', 'quiet'] },
+    { id: 'w1_rigged', tier: 1, type: 'word', display: 'rigged', text: 'Casually say something small (the heating, prices, or a draw) is “rigged”.', tags: ['spurs', 'united', 'jason'] },
+    { id: 'w1_rookie', tier: 1, type: 'word', display: 'rookie', text: 'Call a minor error at the table a “rookie” move.', tags: ['boss', 'mate'] },
+    { id: 'w1_racket', tier: 1, type: 'word', display: 'racket', text: 'Work the word “racket” into conversation about noise or pub prices.', tags: ['observer', 'lucia'] },
 
     // ── TIER 1: WARM-UP MISSIONS ──
     { id: 'm1_coat_debate', tier: 1, type: 'mission', text: 'Get someone at the table to debate keeping their coat on indoors versus taking it off.', tags: ['quiet', 'observer'] },
@@ -54,6 +66,16 @@
     { id: 'm1_gta_survive', tier: 1, type: 'mission', text: 'Find out who at the table thinks they’d last longest in a GTA lobby.', tags: ['lucia', 'jason'] },
     { id: 'm1_crisp_opinion', tier: 1, type: 'mission', text: 'Get someone to defend an unpopular pub-snack or crisp flavour.', tags: ['mate', 'upforit'] },
     { id: 'm1_warmth_test', tier: 1, type: 'mission', text: 'Get two people to agree on whether this place passes the warmth test.', tags: ['observer', 'quiet'] },
+    { id: 'm1_comfort_meal', tier: 1, type: 'mission', text: 'Find out someone’s ultimate freezing-weather comfort meal without asking directly for their favourite food.', tags: ['mate', 'quiet'] },
+    { id: 'm1_scarf_debate', tier: 1, type: 'mission', text: 'Get two people to admit whether they own gloves or a scarf and actually brought them.', tags: ['observer', 'mild'] },
+    { id: 'm1_screen_vs_rad', tier: 1, type: 'mission', text: 'Get someone to choose between sitting near the radiator or having the best view of the football screen.', tags: ['spurs', 'united'] },
+    { id: 'm1_dec_away', tier: 1, type: 'mission', text: 'Find out which football ground the group reckons would be coldest for a December away day.', tags: ['spurs', 'united'] },
+    { id: 'm1_meant_to_leave', tier: 1, type: 'mission', text: 'Get someone to confess what time they actually meant to leave the house today.', tags: ['mate', 'observer'] },
+    { id: 'm1_menu_volunteer', tier: 1, type: 'mission', text: 'Without asking directly, get someone to pass you a menu, sauce, or napkin.', tags: ['quiet', 'mild'] },
+    { id: 'm1_bar_walk_rank', tier: 1, type: 'mission', text: 'Get someone to point out whether the bar looks busy or quiet before anyone orders.', tags: ['boss', 'observer'] },
+    { id: 'm1_pint_glass_check', tier: 1, type: 'mission', text: 'Get someone to defend whether glassware actually changes how a pint tastes.', tags: ['mate', 'upforit'] },
+    { id: 'm1_warm_drink', tier: 1, type: 'mission', text: 'Find out who at the table would secretly rather be holding a hot mug right now.', tags: ['quiet', 'observer'] },
+    { id: 'm1_halftime_snack', tier: 1, type: 'mission', text: 'Get someone to name their elite halftime snack or pie choice.', tags: ['spurs', 'united', 'mate'] },
 
     // ── TIER 2: GETTING TRICKY WORDS & PHRASES ──
     { id: 'w2_pelican', tier: 2, type: 'word', display: 'pelican', text: 'Work the word “pelican” naturally into conversation.', tags: ['mate', 'upforit'] },
@@ -72,10 +94,26 @@
     { id: 'w2_poppycock', tier: 2, type: 'word', display: 'poppycock', text: 'Casually call someone’s football or food take “poppycock”.', tags: ['spurs', 'united', 'boss'] },
     { id: 'w2_tomfoolery', tier: 2, type: 'word', display: 'tomfoolery', text: 'Work “tomfoolery” naturally into conversation.', tags: ['mate', 'upforit'] },
     { id: 'w2_ricochet', tier: 2, type: 'word', display: 'ricochet', text: 'Slip “ricochet” into a sentence cleanly.', tags: ['jason', 'spurs', 'united'] },
+    { id: 'w2_croissant', tier: 2, type: 'word', display: 'croissant', text: 'Drop “croissant” into chat when there isn’t one in sight.', tags: ['mate', 'quiet'] },
+    { id: 'w2_avalanche', tier: 2, type: 'word', display: 'avalanche', text: 'Use “avalanche” about food orders, messages, or weather.', tags: ['observer', 'upforit'] },
+    { id: 'w2_bandwagon', tier: 2, type: 'word', display: 'bandwagon', text: 'Accuse someone at the table of jumping on a “bandwagon”.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'w2_gobsmacked', tier: 2, type: 'word', display: 'gobsmacked', text: 'Say you’re “gobsmacked” by a tiny pub detail or price.', tags: ['mate', 'observer'] },
+    { id: 'w2_cahoots', tier: 2, type: 'word', display: 'cahoots', text: 'Claim two mates or the bartender and kitchen are “in cahoots”.', tags: ['lucia', 'jason'] },
+    { id: 'w2_fandango', tier: 2, type: 'word', display: 'fandango', text: 'Call a minor faff or round order a complete “fandango”.', tags: ['upforit', 'mate'] },
+    { id: 'w2_galavanting', tier: 2, type: 'word', display: 'galavanting', text: 'Accuse someone of “galavanting” before turning up.', tags: ['boss', 'mate'] },
+    { id: 'w2_hornswoggle', tier: 2, type: 'word', display: 'hornswoggle', text: 'Drop “hornswoggle” into conversation without anyone pulling you up.', tags: ['bold', 'lucia'] },
+    { id: 'w2_lollygag', tier: 2, type: 'word', display: 'lollygag', text: 'Tell the table not to “lollygag” over deciding on food or the next drink.', tags: ['boss', 'upforit'] },
+    { id: 'w2_malarkey', tier: 2, type: 'word', display: 'malarkey', text: 'Dismiss a football excuse or cold complaint as “malarkey”.', tags: ['spurs', 'united'] },
+    { id: 'w2_pandemonium', tier: 2, type: 'word', display: 'pandemonium', text: 'Describe a sudden goal celebration or spilled chips as “pandemonium”.', tags: ['spurs', 'united', 'upforit'] },
+    { id: 'w2_rigmarole', tier: 2, type: 'word', display: 'rigmarole', text: 'Call paying the bill or getting a table a “rigmarole”.', tags: ['observer', 'quiet'] },
     { id: 'p2_park_the_bus', tier: 2, type: 'word', display: 'park the bus', phrase: true, text: 'Use “park the bus” about something completely non-football (a booth, food order, or bar queue).', tags: ['spurs', 'united'] },
     { id: 'p2_two_halves', tier: 2, type: 'word', display: 'a game of two halves', phrase: true, text: 'Drop “a game of two halves” into a chat about food, the weather, or the walk over.', tags: ['spurs', 'united'] },
     { id: 'p2_long_term', tier: 2, type: 'word', display: 'long-term strategy', phrase: true, text: 'Describe a tiny pub choice (like ordering another bowl of chips) as “long-term strategy”.', tags: ['boss', 'observer'] },
     { id: 'p2_getaway', tier: 2, type: 'word', display: 'getaway vehicle', phrase: true, text: 'Refer to someone’s lift, train, or Uber home as the “getaway vehicle”.', tags: ['lucia', 'jason'] },
+    { id: 'p2_rainy_stoke', tier: 2, type: 'word', display: 'cold rainy night in Stoke', phrase: true, text: 'Compare today’s weather, the pub walk, or someone’s commitment to “a cold rainy night in Stoke”.', tags: ['spurs', 'united'] },
+    { id: 'p2_circle_back', tier: 2, type: 'word', display: 'circle back', phrase: true, text: 'Tell someone you’ll “circle back” on their pint or food question like a middle manager.', tags: ['boss', 'observer'] },
+    { id: 'p2_wanted_level', tier: 2, type: 'word', display: 'five-star wanted level', phrase: true, text: 'Describe a minor bit of chaos or late arrival as having a “five-star wanted level”.', tags: ['lucia', 'jason'] },
+    { id: 'p2_squeaky_bum', tier: 2, type: 'word', display: 'squeaky bum time', phrase: true, text: 'Say it’s “squeaky bum time” over something mundane like food arrival or bar service.', tags: ['spurs', 'united', 'mate'] },
 
     // ── TIER 2: GETTING TRICKY MISSIONS ──
     { id: 'm2_cold_hands_food', tier: 2, type: 'mission', text: 'Start a serious debate on the worst possible food to eat outdoors when your hands are freezing.', tags: ['mate', 'quiet'] },
@@ -90,6 +128,14 @@
     { id: 'm2_snack_rename', tier: 2, type: 'mission', text: 'Get someone to give whatever food is on the table a dramatic new name.', tags: ['upforit', 'mate'] },
     { id: 'm2_echo_word', tier: 2, type: 'mission', text: 'Get two people to independently say the exact same unusual word within two minutes.', tags: ['quiet', 'observer'] },
     { id: 'm2_say_absolutely', tier: 2, type: 'mission', text: 'Get someone to reply “absolutely” to a completely trivial question.', tags: ['upforit', 'boss'] },
+    { id: 'm2_gravy_on_chips', tier: 2, type: 'mission', text: 'Start an earnest table ruling on gravy versus curry sauce versus plain salt on chips.', tags: ['mate', 'quiet'] },
+    { id: 'm2_british_cold', tier: 2, type: 'mission', text: 'Get someone to use classic British understatement about how freezing it is (“bit fresh”, “brisk”).', tags: ['observer', 'mate'] },
+    { id: 'm2_goat_crisp', tier: 2, type: 'mission', text: 'Get three people to name their top pub crisp flavour without revealing you’re scoring it.', tags: ['mate', 'upforit'] },
+    { id: 'm2_pint_price_guess', tier: 2, type: 'mission', text: 'Get someone to guess the exact price of a pint here to within 20p.', tags: ['observer', 'boss'] },
+    { id: 'm2_coat_warmth_score', tier: 2, type: 'mission', text: 'Get someone to give their own jacket or coat a weather-proof rating out of ten.', tags: ['quiet', 'observer'] },
+    { id: 'm2_pub_carpet_lore', tier: 2, type: 'mission', text: 'Get someone to comment on the pub’s decor, lighting, or furniture without looking at it yourself.', tags: ['observer', 'upforit'] },
+    { id: 'm2_sub_off_mate', tier: 2, type: 'mission', text: 'Get someone to pick which mate would be first substituted off in a charity five-a-side.', tags: ['spurs', 'united'] },
+    { id: 'm2_garlic_bread', tier: 2, type: 'mission', text: 'Get two people to argue over whether garlic bread is a starter or a side.', tags: ['mate', 'boss'] },
 
     // ── TIER 3: LATE PENALTY WORDS & PHRASES ──
     { id: 'w3_trebuchet', tier: 3, type: 'word', display: 'trebuchet', text: 'Work “trebuchet” into pub chat with complete composure.', tags: ['bold', 'hot'] },
@@ -108,10 +154,24 @@
     { id: 'w3_ballyhoo', tier: 3, type: 'word', display: 'ballyhoo', text: 'Refer to the build-up or atmosphere as a lot of “ballyhoo”.', tags: ['spurs', 'united'] },
     { id: 'w3_accordion', tier: 3, type: 'word', display: 'accordion', text: 'Work the word “accordion” naturally into conversation.', tags: ['observer', 'mate'] },
     { id: 'w3_chandelier', tier: 3, type: 'word', display: 'chandelier', text: 'Drop “chandelier” into conversation in a completely ordinary pub.', tags: ['boss', 'lucia'] },
+    { id: 'w3_armadillo', tier: 3, type: 'word', display: 'armadillo', text: 'Slip “armadillo” into pub chat with zero warning.', tags: ['bold', 'mate'] },
+    { id: 'w3_banjo', tier: 3, type: 'word', display: 'banjo', text: 'Work the word “banjo” casually into conversation.', tags: ['mate', 'upforit'] },
+    { id: 'w3_calamari', tier: 3, type: 'word', display: 'calamari', text: 'Bring up “calamari” when nobody’s ordered anything remotely near it.', tags: ['quiet', 'mate'] },
+    { id: 'w3_flamingo', tier: 3, type: 'word', display: 'flamingo', text: 'Drop “flamingo” naturally into chat about football, coats, or standing outside.', tags: ['upforit', 'bold'] },
+    { id: 'w3_gondola', tier: 3, type: 'word', display: 'gondola', text: 'Work “gondola” into conversation about getting home or the weather.', tags: ['lucia', 'jason'] },
+    { id: 'w3_knickerbocker', tier: 3, type: 'word', display: 'knickerbocker', text: 'Slip “knickerbocker” into a dessert, drink, or nostalgic chat.', tags: ['mate', 'bold'] },
+    { id: 'w3_narwhal', tier: 3, type: 'word', display: 'narwhal', text: 'Mention a “narwhal” without anyone blinking.', tags: ['observer', 'hot'] },
+    { id: 'w3_origami', tier: 3, type: 'word', display: 'origami', text: 'Work “origami” into chat about napkins, menus, or defending.', tags: ['spurs', 'united', 'observer'] },
+    { id: 'w3_tambourine', tier: 3, type: 'word', display: 'tambourine', text: 'Drop “tambourine” casually into pub banter.', tags: ['mate', 'upforit'] },
+    { id: 'w3_wombat', tier: 3, type: 'word', display: 'wombat', text: 'Use the word “wombat” in a real sentence and move right on.', tags: ['bold', 'hot'] },
     { id: 'p3_transfer_window', tier: 3, type: 'word', display: 'the transfer window of our lives', phrase: true, text: 'Describe a group decision today as “the transfer window of our lives”.', tags: ['spurs', 'united'] },
     { id: 'p3_laminated', tier: 3, type: 'word', display: 'ambitious, achievable, and crucially, laminated', phrase: true, text: 'Describe a simple plan with a straight face as “ambitious, achievable, and crucially, laminated”.', tags: ['boss'] },
     { id: 'p3_manage_moments', tier: 3, type: 'word', display: 'I don’t manage people, I manage moments', phrase: true, text: 'Deliver “I don’t manage people, I manage moments” completely deadpan.', tags: ['boss', 'observer'] },
     { id: 'p3_getaway_plan', tier: 3, type: 'word', display: 'the getaway plan is coming together', phrase: true, text: 'Say “the getaway plan is coming together” about your next drink, table move, or food order.', tags: ['lucia', 'jason'] },
+    { id: 'p3_top_four', tier: 3, type: 'word', display: 'top-four mentality', phrase: true, text: 'Praise a mate’s pub order, seat snag, or coat choice as “top-four mentality”.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'p3_outside_box', tier: 3, type: 'word', display: 'outside the box, literally and figuratively', phrase: true, text: 'Say “outside the box, literally and figuratively” about food, football, or tactics.', tags: ['boss', 'spurs', 'united'] },
+    { id: 'p3_move_silence', tier: 3, type: 'word', display: 'we move in silence', phrase: true, text: 'Drop “we move in silence” completely straight-faced about grabbing drinks or snacks.', tags: ['lucia', 'jason'] },
+    { id: 'p3_big_bucks', tier: 3, type: 'word', display: 'that’s why they pay him the big bucks', phrase: true, text: 'Say “that’s why they pay him the big bucks” about someone doing something completely trivial.', tags: ['boss', 'mate'] },
 
     // ── TIER 3: LATE PENALTY TIMED CUES ──
     { id: 't3_is_that_time', tier: 3, type: 'timed', timed: true, display: '“Is that the time?”', phrase: true, text: 'As close to {TIME} as possible, glance at your phone or watch and say “Is that the time?” with mild alarm.', tags: ['observer', 'quiet', 'mild'] },
@@ -122,6 +182,12 @@
     { id: 't3_right_on_schedule', tier: 3, type: 'timed', timed: true, display: '“Right on schedule”', phrase: true, text: 'Check the clock around {TIME}, give one slow nod, and say “Right on schedule” about whatever’s happening.', tags: ['lucia', 'jason'] },
     { id: 't3_trebuchet_time', tier: 3, type: 'timed', timed: true, display: 'trebuchet', text: 'Drop the word “trebuchet” into the chat as close to {TIME} as possible.', tags: ['bold', 'hot'] },
     { id: 't3_second_half', tier: 3, type: 'timed', timed: true, display: '“To the second half”', phrase: true, text: 'At {TIME}, raise your glass quietly and say “To the second half” before taking a sip.', tags: ['spurs', 'united', 'mate'] },
+    { id: 't3_thought_warmer', tier: 3, type: 'timed', timed: true, display: '“Thought it’d be warmer”', phrase: true, text: 'Within two minutes of {TIME}, shiver slightly and say “Honestly, thought it’d be warmer by now”.', tags: ['quiet', 'observer'] },
+    { id: 't3_flamingo_time', tier: 3, type: 'timed', timed: true, display: 'flamingo', text: 'Slip the word “flamingo” into table chat as close to {TIME} as possible.', tags: ['mate', 'upforit'] },
+    { id: 't3_thats_my_cue', tier: 3, type: 'timed', timed: true, display: '“That’s my cue”', phrase: true, text: 'Around {TIME}, look at the clock, say “Right, that’s my cue”, then sit completely still.', tags: ['lucia', 'jason', 'bold'] },
+    { id: 't3_gargoyle_time', tier: 3, type: 'timed', timed: true, display: 'gargoyle', text: 'Drop “gargoyle” into conversation within a couple of minutes of {TIME}.', tags: ['observer', 'bold'] },
+    { id: 't3_extra_time', tier: 3, type: 'timed', timed: true, display: '“Feels like extra time”', phrase: true, text: 'Around {TIME}, say “Feels like we’re into extra time here” about food, drinks, or someone’s story.', tags: ['spurs', 'united'] },
+    { id: 't3_like_we_practised', tier: 3, type: 'timed', timed: true, display: '“Just like we practised”', phrase: true, text: 'At {TIME}, clink a glass or put a drink down and say “Just like we practised”.', tags: ['boss', 'mate'] },
 
     // ── TIER 3: LATE PENALTY MISSIONS ──
     { id: 'm3_pundit_food', tier: 3, type: 'mission', text: 'Get someone to give a 10-second Sky Sports halftime analysis of the food or pub so far.', tags: ['spurs', 'united', 'upforit'] },
@@ -134,6 +200,12 @@
     { id: 'm3_winter_meal', tier: 3, type: 'mission', text: 'Get two people to properly debate the greatest cold-weather pub meal of all time.', tags: ['mate', 'quiet'] },
     { id: 'm3_tactical_order', tier: 3, type: 'mission', text: 'Get someone to explain an ordinary bar-order decision as if it were a tactical formation change.', tags: ['spurs', 'united', 'boss'] },
     { id: 'm3_job_title', tier: 3, type: 'mission', text: 'Get two people to agree on an absurd but flattering job title for you.', tags: ['boss', 'mate', 'bold'] },
+    { id: 'm3_post_match_excuse', tier: 3, type: 'mission', text: 'Interview whoever arrived before or after you like a manager defending a terrible away draw.', tags: ['spurs', 'united', 'bold'] },
+    { id: 'm3_backup_pub_extract', tier: 3, type: 'mission', text: 'Get two people to agree on a backup pub or food spot if this one gets too cold or packed.', tags: ['lucia', 'jason', 'observer'] },
+    { id: 'm3_coaster_critic', tier: 3, type: 'mission', text: 'Get someone to seriously examine a beer mat or menu and judge its design quality.', tags: ['observer', 'boss'] },
+    { id: 'm3_shorts_in_winter', tier: 3, type: 'mission', text: 'Spark a heated debate on people who still wear shorts in freezing weather.', tags: ['mate', 'upforit'] },
+    { id: 'm3_worst_pl_manager', tier: 3, type: 'mission', text: 'Get two people to vote on who at the table would get sacked quickest as a Premier League manager.', tags: ['spurs', 'united', 'mate'] },
+    { id: 'm3_bar_queue_tactics', tier: 3, type: 'mission', text: 'Get someone to explain their personal tactics for getting served fastest at a crowded bar.', tags: ['boss', 'observer'] },
 
     // ── TIER 4: PROPERLY LATE (BOSS TIER) SINGLE WORDS ──
     { id: 'w4_haberdashery', tier: 4, type: 'word', display: 'haberdashery', gloss: 'A shop selling buttons, ribbons, and sewing gear.', text: 'Slip “haberdashery” cleanly into a pub conversation.', tags: ['observer', 'bold'] },
@@ -144,6 +216,12 @@
     { id: 'w4_hippopotamus', tier: 4, type: 'word', display: 'hippopotamus', text: 'Say “hippopotamus” casually in a real sentence and keep moving.', tags: ['mate', 'upforit'] },
     { id: 'w4_guillotine', tier: 4, type: 'word', display: 'guillotine', text: 'Work “guillotine” into chat about a match, bill, or cold breeze.', tags: ['spurs', 'united', 'jason'] },
     { id: 'w4_sesquipedalian', tier: 4, type: 'word', display: 'sesquipedalian', gloss: 'Given to using ridiculously long words.', text: 'Pull off “sesquipedalian” with complete confidence.', tags: ['boss', 'hot'] },
+    { id: 'w4_lackadaisical', tier: 4, type: 'word', display: 'lackadaisical', gloss: 'Lacking enthusiasm or effort; lazily careless.', text: 'Call a team’s defending or the bar service “lackadaisical” without drawing attention.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'w4_kerplunk', tier: 4, type: 'word', display: 'kerplunk', text: 'Slip “kerplunk” naturally into a sentence at the table.', tags: ['mate', 'upforit'] },
+    { id: 'w4_nincompoop', tier: 4, type: 'word', display: 'nincompoop', text: 'Call a referee, a weather forecaster, or a fictional villain a “nincompoop”.', tags: ['spurs', 'united', 'mate'] },
+    { id: 'w4_pandiculation', tier: 4, type: 'word', display: 'pandiculation', gloss: 'That full-body stretch and yawn when you wake up or get stiff.', text: 'Drop “pandiculation” smoothly after someone stretches or yawns.', tags: ['observer', 'hot'] },
+    { id: 'w4_phantasmagoria', tier: 4, type: 'word', display: 'phantasmagoria', gloss: 'A wild, dreamlike sequence of shifting sights.', text: 'Use “phantasmagoria” casually in pub chat.', tags: ['lucia', 'bold'] },
+    { id: 'w4_snollygoster', tier: 4, type: 'word', display: 'snollygoster', gloss: 'A shrewd, unprincipled person (usually a politician or dodgy agent).', text: 'Work “snollygoster” into chat about football agents, pundits, or politics.', tags: ['boss', 'hot'] },
 
     // ── TIER 4: TWO-WORD COMBOS ──
     { id: 'c4_pelican_alibi', tier: 4, type: 'word', combo: ['pelican', 'alibi'], display: 'pelican + alibi', text: 'Slip BOTH “pelican” and “alibi” into the same conversation without getting caught.', tags: ['lucia', 'jason'] },
@@ -152,6 +230,12 @@
     { id: 'c4_platypus_thermostat', tier: 4, type: 'word', combo: ['platypus', 'thermostat'], display: 'platypus + thermostat', text: 'Work BOTH “platypus” and “thermostat” into the same pub chat.', tags: ['observer', 'upforit'] },
     { id: 'c4_gargoyle_laminated', tier: 4, type: 'word', combo: ['gargoyle', 'laminated'], display: 'gargoyle + laminated', text: 'Slip BOTH “gargoyle” and “laminated” into one conversation.', tags: ['boss'] },
     { id: 'c4_chinchilla_offside', tier: 4, type: 'word', combo: ['chinchilla', 'offside'], display: 'chinchilla + offside', text: 'Drop BOTH “chinchilla” and “offside” into the same football or pub chat.', tags: ['spurs', 'united', 'mate'] },
+    { id: 'c4_flamingo_var', tier: 4, type: 'word', combo: ['flamingo', 'VAR'], display: 'flamingo + VAR', text: 'Slip BOTH “flamingo” and “VAR” into the same conversation.', tags: ['spurs', 'united'] },
+    { id: 'c4_wombat_pint', tier: 4, type: 'word', combo: ['wombat', 'pint'], display: 'wombat + pint', text: 'Work BOTH “wombat” and “pint” into one chat without getting clocked.', tags: ['mate', 'upforit'] },
+    { id: 'c4_accordion_radiator', tier: 4, type: 'word', combo: ['accordion', 'radiator'], display: 'accordion + radiator', text: 'Land BOTH “accordion” and “radiator” in the same conversation.', tags: ['observer', 'bold'] },
+    { id: 'c4_narwhal_chips', tier: 4, type: 'word', combo: ['narwhal', 'chips'], display: 'narwhal + chips', text: 'Drop BOTH “narwhal” and “chips” naturally into food chat.', tags: ['mate', 'quiet'] },
+    { id: 'c4_chandelier_offside', tier: 4, type: 'word', combo: ['chandelier', 'offside'], display: 'chandelier + offside', text: 'Slip BOTH “chandelier” and “offside” into the same sentence or chat.', tags: ['spurs', 'united', 'boss'] },
+    { id: 'c4_origami_balaclava', tier: 4, type: 'word', combo: ['origami', 'balaclava'], display: 'origami + balaclava', text: 'Smuggle BOTH “origami” and “balaclava” into the same conversation.', tags: ['lucia', 'jason'] },
 
     // ── TIER 4: SAY-IT-TWICE CHALLENGES ──
     { id: 'x4_ventriloquist', tier: 4, type: 'word', twice: true, display: 'ventriloquist', text: 'Say “ventriloquist” TWICE in separate sentences without anyone calling it out.', tags: ['bold', 'hot'] },
@@ -159,6 +243,10 @@
     { id: 'x4_kaleidoscope', tier: 4, type: 'word', twice: true, display: 'kaleidoscope', text: 'Say “kaleidoscope” TWICE in two different chats without raising suspicion.', tags: ['observer', 'bold'] },
     { id: 'x4_pumpernickel', tier: 4, type: 'word', twice: true, display: 'pumpernickel', text: 'Drop “pumpernickel” TWICE into food or bar chat without getting clocked.', tags: ['mate', 'quiet'] },
     { id: 'x4_discombobulated', tier: 4, type: 'word', twice: true, display: 'discombobulated', text: 'Use “discombobulated” TWICE with complete sincerity.', tags: ['boss', 'spurs', 'united'] },
+    { id: 'x4_trebuchet', tier: 4, type: 'word', twice: true, display: 'trebuchet', text: 'Land “trebuchet” TWICE in separate sentences without anyone clocking it.', tags: ['bold', 'hot'] },
+    { id: 'x4_platypus', tier: 4, type: 'word', twice: true, display: 'platypus', text: 'Work “platypus” into pub chat TWICE without getting caught.', tags: ['mate', 'upforit'] },
+    { id: 'x4_gargoyle', tier: 4, type: 'word', twice: true, display: 'gargoyle', text: 'Drop “gargoyle” TWICE in two separate conversations.', tags: ['observer', 'lucia'] },
+    { id: 'x4_armadillo', tier: 4, type: 'word', twice: true, display: 'armadillo', text: 'Say “armadillo” TWICE with zero explanation and a straight face.', tags: ['jason', 'bold'] },
 
     // ── TIER 4: BOSS TIMED CUES ──
     { id: 't4_way_behind', tier: 4, type: 'timed', timed: true, display: '“Is that the time? We’re way behind”', phrase: true, text: 'As close to {TIME} as possible, check your phone and say “Is that the time? We’re way behind”—then refuse to say behind on what.', tags: ['lucia', 'jason', 'bold'] },
@@ -167,6 +255,12 @@
     { id: 't4_platypus_time', tier: 4, type: 'timed', timed: true, display: 'platypus', text: 'As close to {TIME} as possible, slip “platypus” into the chat cleanly.', tags: ['upforit', 'hot'] },
     { id: 't4_full_time_whistle', tier: 4, type: 'timed', timed: true, display: '“Full-time whistle’s coming”', phrase: true, text: 'Around {TIME}, say “Careful now, full-time whistle’s coming” about food, drinks, or someone’s story.', tags: ['spurs', 'united', 'boss'] },
     { id: 't4_phase_two', tier: 4, type: 'timed', timed: true, display: '“Alright, phase two”', phrase: true, text: 'Around {TIME}, tap the table once and calmly say “Alright, phase two”.', tags: ['boss', 'lucia', 'jason'] },
+    { id: 't4_change_formation', tier: 4, type: 'timed', timed: true, display: '“Right, change of formation”', phrase: true, text: 'Around {TIME}, stand or shift in your seat and say “Right, change of formation”.', tags: ['spurs', 'united', 'boss'] },
+    { id: 't4_chinchilla_time', tier: 4, type: 'timed', timed: true, display: 'chinchilla', text: 'Within two minutes of {TIME}, work the word “chinchilla” naturally into chat.', tags: ['mate', 'quiet'] },
+    { id: 't4_tell_me_joking', tier: 4, type: 'timed', timed: true, display: '“Tell me you’re joking”', phrase: true, text: 'At {TIME}, look at the time on your phone and mutter “No way—tell me you’re joking”.', tags: ['lucia', 'jason', 'bold'] },
+    { id: 't4_kaleidoscope_time', tier: 4, type: 'timed', timed: true, display: 'kaleidoscope', text: 'As close to {TIME} as possible, work “kaleidoscope” into whatever the table is talking about.', tags: ['observer', 'hot'] },
+    { id: 't4_lost_dressing_room', tier: 4, type: 'timed', timed: true, display: '“We’ve lost the dressing room”', phrase: true, text: 'Around {TIME}, shake your head once and say “Hate to say it, we’ve lost the dressing room”.', tags: ['spurs', 'united', 'boss'] },
+    { id: 't4_freeze_never_mind', tier: 4, type: 'timed', timed: true, display: '“Actually, never mind”', phrase: true, text: 'At {TIME}, start with “Wait—did anybody else just...” then stop and say “Actually, never mind”.', tags: ['observer', 'bold'] },
 
     // ── TIER 4: BOSS PUB MISSIONS ──
     { id: 'm4_rainy_night', tier: 4, type: 'mission', text: 'Plant a bold matchday take (e.g. cold rainy nights separate real ballers) and get two mates to genuinely argue about it.', tags: ['spurs', 'united', 'bold'] },
@@ -175,6 +269,10 @@
     { id: 'm4_thirty_point', tier: 4, type: 'mission', text: 'Get the table to score the pub’s pints, food, and heating out of 10 each, then insist on totalling a 30-point aggregate.', tags: ['boss', 'observer'] },
     { id: 'm4_food_escape', tier: 4, type: 'mission', text: 'Get two people to solemnly agree on your getaway plan if the food takes another twenty minutes.', tags: ['lucia', 'jason', 'bold'] },
     { id: 'm4_cold_mime', tier: 4, type: 'mission', text: 'Persuade someone to stand up and demonstrate just how cold it actually is outside in pure mime.', tags: ['bold', 'hot'] },
+    { id: 'm4_dark_by_four', tier: 4, type: 'mission', text: 'Get someone to complain about it getting dark by 4pm without saying “dark”, “winter”, or “cold” yourself.', tags: ['observer', 'quiet'] },
+    { id: 'm4_sunday_league_red', tier: 4, type: 'mission', text: 'Get two mates to seriously debate who at the table would collect a red card fastest in a Sunday League match.', tags: ['spurs', 'united', 'upforit'] },
+    { id: 'm4_next_pub_forecast', tier: 4, type: 'mission', text: 'Persuade someone to deliver a 10-second weather forecast for the walk to the next pub.', tags: ['bold', 'mate'] },
+    { id: 'm4_silent_tribute', tier: 4, type: 'mission', text: 'Get the whole table to hold a serious five-second silence for a completely made-up matchday tragedy (e.g. a dropped tray of chips).', tags: ['bold', 'hot'] },
   ];
 
   const bankMap = new Map(bank.map(card => [card.id, card]));
@@ -223,6 +321,7 @@
   let draft = {};
   let step = 0;
   let guestRevealed = false;
+  let setupReveal = false;
   let storageAvailable = true;
   let transitionTimer = null;
   let pinFlow = null;
@@ -734,6 +833,7 @@
     draft = {};
     step = 0;
     guestRevealed = false;
+    setupReveal = false;
     if (guestMode) return guestHome();
 
     setBackButtonVisible(true);
@@ -1023,11 +1123,13 @@
     });
     active = data.arrivals.length - 1;
     guestRevealed = true;
+    setupReveal = true;
     save();
     reveal();
   }
 
   function unlock(index) {
+    setupReveal = false;
     setBackButtonVisible(false);
     const p = data.arrivals[index];
     if (!p || p.invited) return home();
@@ -1129,7 +1231,12 @@
     const cardNumber = (p.completed ? p.completed.length : 0) + (p.current ? 1 : 0);
     const nextTier = getEffectiveTier(pos, nailed);
     const nextTierMeta = TIER_META[nextTier] || TIER_META[4];
-    const hideLabel = guestMode ? 'Hide my card' : 'Hide &amp; pass phone →';
+    const isInitialSetup = Boolean(p.current && setupReveal);
+    const hideLabel = guestMode
+      ? isInitialSetup
+        ? 'Got it, hide my card'
+        : 'Hide my card'
+      : 'Hide &amp; pass phone →';
 
     let mainBlock = '';
     if (p.current) {
@@ -1155,10 +1262,14 @@
           ${renderHeroBody(card, p.current)}
           <div class="card-privacy">Don’t read this aloud. Keep a straight face.</div>
         </div>
-        <div class="outcome-row">
-          <button type="button" class="btn btn-success" data-action="mark-done">✓ Nailed it</button>
-          <button type="button" class="btn btn-danger-soft" data-action="mark-caught">✕ Got caught</button>
-        </div>
+        ${
+          isInitialSetup
+            ? ''
+            : `<div class="outcome-row">
+                <button type="button" class="btn btn-success" data-action="mark-done">✓ Nailed it</button>
+                <button type="button" class="btn btn-danger-soft" data-action="mark-caught">✕ Got caught</button>
+              </div>`
+        }
         <div class="day-actions-stack">
           <button type="button" class="btn btn-primary btn-lg" data-action="home">${hideLabel}</button>
           <button type="button" class="btn btn-ghost btn-lg" data-action="swap">Swap card</button>
@@ -1180,10 +1291,18 @@
         </div>`;
     }
 
+    const subtitle = !p.current
+      ? 'Draw straight away or hide and pass the phone.'
+      : isInitialSetup
+        ? guestMode
+          ? 'Memorise it, then hide your screen. Reopen later to mark it off.'
+          : 'Memorise it, then pass the phone. Unlock your name later to mark it off.'
+        : 'Keep this screen out of sight.';
+
     root.innerHTML = `<div class="day-heading compact">
         <span class="eyebrow">${ord(pos)} arrival · ${esc(p.name)}${p.arrivedAt ? ' · ' + esc(p.arrivedAt) : ''}</span>
         <h1>${p.current ? 'Just for you' : 'Ready for another?'}</h1>
-        <p>${p.current ? 'Keep this screen out of sight.' : 'Draw straight away or hide and pass the phone.'}</p>
+        <p>${subtitle}</p>
       </div>
       ${warnStorage()}
       ${mainBlock}
@@ -1192,6 +1311,7 @@
   }
 
   function adminGate() {
+    setupReveal = false;
     setBackButtonVisible(false);
     const exists = Boolean(profiles.admin);
     resetPinFlow();
@@ -1215,6 +1335,7 @@
   }
 
   function adminView() {
+    setupReveal = false;
     resetPinFlow();
     setBackButtonVisible(false);
     let classic = null;
@@ -1426,6 +1547,7 @@
     }
     if (action === 'view') unlock(Number(button.dataset.index));
     if (action === 'guest-reveal') {
+      setupReveal = false;
       guestRevealed = true;
       active = 0;
       reveal();
@@ -1514,6 +1636,7 @@
     if (action === 'draw-next' && data.arrivals[active]) {
       const p = data.arrivals[active];
       if (p.current) return reveal();
+      setupReveal = false;
       const nailed = getNailedCount(p);
       const exclude = [...(p.seenIds || []), ...activeIdsOtherThan(active)];
       const lastCardId = p.completed && p.completed.length ? p.completed[p.completed.length - 1].id : null;
@@ -1579,6 +1702,7 @@
   });
   document.getElementById('day-back').addEventListener('click', () => {
     clearTimeout(transitionTimer);
+    setupReveal = false;
     resetPinFlow();
     root.innerHTML = '';
     window.dispatchEvent(new Event('drinky:day-close'));
