@@ -651,10 +651,9 @@
     const caught = getCaughtCount(p);
     const parts = [`<span class="arrival-score${completed ? '' : ' is-neutral'}">${completed ? '✓ ' : ''}${completed} completed</span>`];
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
-    parts.push(`<span class="arrival-stat">${getSkipsUsed(p)}/${MAX_SKIPS} skips</span>`);
-    parts.push(`<span class="arrival-stat">VAR ${varStatus(p).total}</span>`);
-    if (!p.current) parts.push('<span>Ready to draw</span>');
-    return `<div class="arrival-meta">${parts.join('')}</div>`;
+    const stats = [`<span class="arrival-stat">${getSkipsUsed(p)}/${MAX_SKIPS} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
+    if (!p.current) stats.push('<span>Ready to draw</span>');
+    return `<div class="arrival-meta arrival-meta-stacked"><div class="arrival-meta-row">${parts.join('')}</div><div class="arrival-meta-row">${stats.join('')}</div></div>`;
   }
 
   function resetPinFlow() {
@@ -1348,7 +1347,8 @@
           : 'Memorise it, then pass the phone. Unlock your name later to mark it off.'
         : 'Keep this screen out of sight.';
 
-    root.innerHTML = `<div class="day-heading compact">
+    root.innerHTML = `<button type="button" class="text-button player-back" data-action="home">← ${guestMode ? 'Back' : 'Back to arrivals'}</button>
+      <div class="day-heading compact">
         <span class="eyebrow">${ord(pos)} arrival · ${esc(p.name)}${p.arrivedAt ? ' · ' + esc(p.arrivedAt) : ''}</span>
         <h1>${p.current ? 'Just for you' : 'Ready for another?'}</h1>
         <p>${subtitle}</p>
