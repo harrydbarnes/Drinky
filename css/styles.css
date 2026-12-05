@@ -1979,3 +1979,8 @@ input::placeholder {
 .football-notice small { color: var(--text-muted); font-size: .72rem; }
 
 .halftime-reminder { margin: 16px 0; padding: 12px 14px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--bg-card-inner); color: var(--text-primary); font-size: .9rem; line-height: 1.45; }
+
+.football-half { margin: 20px 0 26px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-surface); }
+.football-half h2 { font-size: 1.1rem; }
+.football-half .day-note { margin: 10px 0 14px; }
+.football-half .mission-card { margin: 12px 0; }
