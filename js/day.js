@@ -497,6 +497,171 @@
     return { active: activeCount, done, caught, drawn: list.length, remaining: FOOTBALL_HALVES.length - list.length };
   }
 
+  function formatMinutesLeft(mins) {
+    if (mins <= 0) return 'under a minute';
+    if (mins === 1) return '1 min';
+    return `${mins} min`;
+  }
+
+  function bonusTimingHint(player, now = new Date()) {
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const b = getFootballBonuses(player);
+    const s = footballBonusSummary(player);
+    const finished = s.done + s.caught;
+
+    if (finished === 2) {
+      return {
+        headline: 'Both half bonuses finished',
+        detail: 'That’s full time on football bonuses — keep going with your regular cards.',
+        compact: '',
+      };
+    }
+
+    if (b.first && b.first.status !== 'active' && !b.second) {
+      if (minutes < 15 * 60) {
+        return {
+          headline: '2nd half bonus ready · 2nd half starts ~4:00pm',
+          detail: 'You’ve done your 1st half bonus. Draw your 2nd half bonus now to peek early, or wait for the 2nd half.',
+          compact: '2nd half bonus ready (~4:00pm restart)',
+        };
+      }
+      if (minutes < 16 * 60) {
+        const toSecond = 16 * 60 - minutes;
+        return {
+          headline: `2nd half kicks off in ~${formatMinutesLeft(toSecond)} (~4:00pm)`,
+          detail:
+            minutes >= 15 * 60 + 45
+              ? 'Half-time! Great moment to draw your 2nd half bonus ready for the restart.'
+              : '1st half bonus done! Draw your 2nd half bonus now to peek early, or wait until ~4:00pm.',
+          compact: `2nd half kicks off in ~${formatMinutesLeft(toSecond)} — draw now or at ~4:00pm`,
+        };
+      }
+      if (minutes < 16 * 60 + 45) {
+        const toFull = 16 * 60 + 45 - minutes;
+        return {
+          headline: `2nd half underway · ~${formatMinutesLeft(toFull)} to full-time`,
+          detail: 'Pick your 2nd half bonus now and slip it in before the final whistle (~4:45pm).',
+          compact: `2nd half underway (~${formatMinutesLeft(toFull)} left) — pick your 2nd half bonus`,
+        };
+      }
+      return {
+        headline: 'Final stretch — pick your 2nd half bonus now',
+        detail: 'Draw your 2nd half bonus before the full-time whistle goes.',
+        compact: 'Draw your 2nd half bonus before full-time',
+      };
+    }
+
+    if (!b.first && !b.second) {
+      if (minutes < 15 * 60) {
+        const toKick = 15 * 60 - minutes;
+        return {
+          headline: `Kick-off in ~${formatMinutesLeft(toKick)} (3:00pm)`,
+          detail: 'Draw your 1st half bonus early now, then play it after kick-off. You get another bonus for the 2nd half.',
+          compact: `Kick-off in ~${formatMinutesLeft(toKick)} — draw early now`,
+        };
+      }
+      if (minutes < 15 * 60 + 45) {
+        const toHalf = 15 * 60 + 45 - minutes;
+        return {
+          headline: `1st half underway · ~${formatMinutesLeft(toHalf)} to half-time`,
+          detail: 'Draw your 1st half bonus now (before half-time). You’ll get a fresh bonus for the 2nd half.',
+          compact: `1st half (~${formatMinutesLeft(toHalf)} to half-time) — 2 bonuses to draw`,
+        };
+      }
+      if (minutes < 16 * 60) {
+        const toSecond = 16 * 60 - minutes;
+        return {
+          headline: `Half-time · 2nd half in ~${formatMinutesLeft(toSecond)} (~4:00pm)`,
+          detail: 'Draw your 2nd half bonus below ready for the 4:00pm restart.',
+          compact: `Half-time · 2nd half in ~${formatMinutesLeft(toSecond)}`,
+        };
+      }
+      if (minutes < 16 * 60 + 45) {
+        const toFull = 16 * 60 + 45 - minutes;
+        return {
+          headline: `2nd half underway · ~${formatMinutesLeft(toFull)} to full-time`,
+          detail: 'Draw your 2nd half bonus below and slip it in before the final whistle.',
+          compact: `2nd half (~${formatMinutesLeft(toFull)} left) — bonus ready`,
+        };
+      }
+      return {
+        headline: 'Matchday bonus · 1 per half',
+        detail: 'Draw a bonus word below and use the actual match whistle as your deadline.',
+        compact: 'Draw your bonus before the final whistle',
+      };
+    }
+
+    if (b.first?.status === 'active' && !b.second) {
+      if (minutes < 15 * 60) {
+        const toKick = 15 * 60 - minutes;
+        return {
+          headline: `Kick-off in ~${formatMinutesLeft(toKick)} (3:00pm)`,
+          detail: 'Use your 1st half word after 3:00pm. Your 2nd half bonus opens for ~4:00pm.',
+          compact: `1st half active · kick-off in ~${formatMinutesLeft(toKick)}`,
+        };
+      }
+      if (minutes < 15 * 60 + 45) {
+        const toHalf = 15 * 60 + 45 - minutes;
+        return {
+          headline: `Half-time in ~${formatMinutesLeft(toHalf)} (~3:45pm)`,
+          detail: 'Mark your 1st half bonus once nailed, then pick your 2nd half bonus for ~4:00pm.',
+          compact: `1st half active · ~${formatMinutesLeft(toHalf)} to half-time`,
+        };
+      }
+      if (minutes < 16 * 60) {
+        const toSecond = 16 * 60 - minutes;
+        return {
+          headline: `Half-time · 2nd half in ~${formatMinutesLeft(toSecond)} (~4:00pm)`,
+          detail: 'Mark your 1st half bonus if the whistle’s gone, then draw your 2nd half bonus!',
+          compact: `Half-time! Mark 1st half & draw 2nd half (~${formatMinutesLeft(toSecond)})`,
+        };
+      }
+      return {
+        headline: '2nd half underway',
+        detail: 'Mark your 1st half bonus, and draw your 2nd half bonus below.',
+        compact: '2nd half underway — mark 1st half & draw 2nd half',
+      };
+    }
+
+    if (minutes < 16 * 60) {
+      const toSecond = 16 * 60 - minutes;
+      return {
+        headline: `2nd half kicks off in ~${formatMinutesLeft(toSecond)} (~4:00pm)`,
+        detail: 'Play your 2nd half word after the restart and before full-time (~4:45pm).',
+        compact: `2nd half in ~${formatMinutesLeft(toSecond)} (~4:00pm)`,
+      };
+    }
+    if (minutes < 16 * 60 + 45) {
+      const toFull = 16 * 60 + 45 - minutes;
+      return {
+        headline: `Full-time in ~${formatMinutesLeft(toFull)} (~4:45pm)`,
+        detail: 'Slip your active bonus word in before the actual final whistle.',
+        compact: `Active bonus · ~${formatMinutesLeft(toFull)} to full-time`,
+      };
+    }
+    return {
+      headline: 'Full-time window · Use the actual whistle',
+      detail: 'Mark your bonus once the whistle goes or you pull it off.',
+      compact: 'Use the actual whistle to mark your bonus',
+    };
+  }
+
+  function updateBonusTimer(element, player, mode = 'banner') {
+    if (!element || !element.isConnected || !player) return;
+    const hint = bonusTimingHint(player, new Date(Date.now()));
+    if (mode === 'banner') {
+      element.innerHTML = `<div class="bonus-countdown-head">⏱ ${esc(hint.headline)}</div>
+        <p class="bonus-countdown-detail">${esc(hint.detail)}</p>
+        <small class="bonus-countdown-foot">Estimate for a 3:00pm kick-off — always follow the actual match whistle.</small>`;
+    } else if (!hint.compact) {
+      element.hidden = true;
+    } else {
+      element.hidden = false;
+      element.textContent = '⏱ ' + hint.compact;
+    }
+    setTimeout(() => updateBonusTimer(element, player, mode), 30000);
+  }
+
   function getNailedCount(player) {
     if (!player || !Array.isArray(player.completed)) return 0;
     return player.completed.filter(c => c.outcome === 'done').length + allFootballBonuses(player).filter(b => b.status === 'done').length;
@@ -710,13 +875,24 @@
         if (p.footballBonuses && typeof p.footballBonuses === 'object') {
           footballBonuses.first = normaliseBonus(p.footballBonuses.first);
           footballBonuses.second = normaliseBonus(p.footballBonuses.second);
+          if (
+            !footballBonuses.first &&
+            footballBonuses.second &&
+            footballBonuses.second.status !== 'active' &&
+            new Date(Date.now()).getHours() < 16
+          ) {
+            footballBonuses.first = footballBonuses.second;
+            footballBonuses.second = null;
+            dirty = true;
+          }
         } else if (
           p.footballBonus &&
           bankMap.get(p.footballBonus.id)?.bonusOnly &&
           ['half', 'full'].includes(p.footballBonus.target) &&
           ['active', 'done', 'caught'].includes(p.footballBonus.status)
         ) {
-          footballBonuses[p.footballBonus.target === 'half' ? 'first' : 'second'] = {
+          const targetSlot = p.footballBonus.target === 'half' || p.footballBonus.status !== 'active' ? 'first' : 'second';
+          footballBonuses[targetSlot] = {
             id: p.footballBonus.id,
             status: p.footballBonus.status,
           };
@@ -808,6 +984,16 @@
     }))];
   }
 
+  function formatActiveDuration(drawnAt, now = Date.now()) {
+    if (!Number.isFinite(drawnAt)) return '';
+    const mins = Math.max(0, Math.floor((now - drawnAt) / 60000));
+    if (mins < 1) return 'Active <1m';
+    if (mins < 60) return `Active ${mins}m`;
+    const hours = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem ? `Active ${hours}h ${rem}m` : `Active ${hours}h`;
+  }
+
   function renderArrivalBadge(p) {
     if (p.invited) return `<div class="arrival-meta"><span>Own phone · tallies not synced</span><span class="arrival-stat">VAR ${varStatus(p).total} (here)</span></div>`;
     const completed = getNailedCount(p);
@@ -823,7 +1009,12 @@
     else if (b.second?.status === 'active') stats.push('<span class="arrival-stat">⚽ 2nd half active</span>');
     else if (s.drawn === 1) stats.push(`<span class="arrival-stat">⚽ ${b.first ? '2nd half to draw' : '1st half to draw'}</span>`);
     else stats.push('<span class="arrival-stat">⚽ Bonus to draw</span>');
-    if (!p.current) stats.push('<span>Ready to draw</span>');
+    if (!p.current) {
+      stats.push('<span>Ready to draw</span>');
+    } else {
+      const activeFor = formatActiveDuration(p.current.drawnAt);
+      if (activeFor) stats.push(`<span class="arrival-stat">${esc(activeFor)}</span>`);
+    }
     return `<div class="arrival-meta arrival-meta-stacked"><div class="arrival-meta-row">${parts.join('')}</div><div class="arrival-meta-row">${stats.join('')}</div></div>`;
   }
 
@@ -1354,16 +1545,52 @@
   function showCardChoice(mode) {
     cardChoiceMode = mode;
     setBackButtonVisible(false);
-    root.innerHTML = `<div class="day-heading compact"><span class="eyebrow">${mode === 'swap' ? 'Use one skip' : 'Your next card'}</span><h1>Pick your card</h1><p>Choose a type, or leave it to chance.</p></div>
+    const p = active !== null ? data.arrivals[active] : null;
+    const skipsLeft = p ? Math.max(0, skipAllowance(p) - getSkipsUsed(p)) : 0;
+    const eyebrow = mode === 'swap' ? (p ? `Use 1 skip · ${skipsLeft} left` : 'Use one skip') : 'Your next card';
+    const title = mode === 'swap' ? 'Pick your replacement card' : 'Pick your card';
+    const intro =
+      mode === 'swap'
+        ? 'Switch freely — choose a secret word, secret mission, or wildcard. No skip is used if you go back.'
+        : 'Choose a type, or leave it to chance.';
+    const backLabel = mode === 'swap' ? '← Cancel &amp; keep current card' : '← Back';
+
+    root.innerHTML = `<div class="day-heading compact"><span class="eyebrow">${esc(eyebrow)}</span><h1>${esc(title)}</h1><p>${esc(intro)}</p></div>
       <div class="choice-stack">
         <button type="button" class="card-choice" data-action="pick-card" data-kind="word"><strong>Secret word</strong><span>Work a word into conversation</span></button>
         <button type="button" class="card-choice" data-action="pick-card" data-kind="mission"><strong>Secret mission</strong><span>A task to complete during the day</span></button>
         <button type="button" class="card-choice" data-action="pick-card" data-kind="wildcard"><strong>Wildcard ✨</strong><span>A surprise, including timed challenges</span></button>
       </div>
-      <button type="button" class="text-button quiz-back" data-action="cancel-choice">← Back</button>`;
+      <button type="button" class="text-button quiz-back" data-action="cancel-choice">${backLabel}</button>`;
     scrollTop();
     const heading = root.querySelector('h1');
     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('day-modal');
+    if (modal) modal.remove();
+  }
+
+  function openSkipConfirmModal(player) {
+    closeModal();
+    const rem = Math.max(0, skipAllowance(player) - getSkipsUsed(player));
+    root.insertAdjacentHTML(
+      'beforeend',
+      `<div id="day-modal" class="day-modal-backdrop" role="presentation" data-action="close-modal">
+        <div class="surface day-modal" role="dialog" aria-modal="true" aria-labelledby="skip-modal-title" data-modal-dialog>
+          <span class="eyebrow">Confirm skip</span>
+          <h2 id="skip-modal-title" tabindex="-1">Skip this card?</h2>
+          <p>Uses 1 of your ${rem} remaining ${rem === 1 ? 'skip' : 'skips'}. Next, you’ll choose whether your replacement is a word, mission, or wildcard.</p>
+          <div class="day-actions-stack">
+            <button type="button" class="btn btn-primary btn-lg" data-action="confirm-skip">Yes, skip &amp; pick next →</button>
+            <button type="button" class="btn btn-ghost btn-lg" data-action="close-modal">Keep this card</button>
+          </div>
+        </div>
+      </div>`
+    );
+    const title = document.getElementById('skip-modal-title');
+    if (title) title.focus({ preventScroll: true });
   }
 
   function confirmWildcard() {
@@ -1397,16 +1624,23 @@
       </div>`;
     }).join('')}</div>`;
 
-    const slotCards = `<div class="bonus-slot-stack">${FOOTBALL_HALVES.map(half => {
+    const orderedHalves =
+      bonuses.first && bonuses.first.status !== 'active' && !bonuses.second ? ['second', 'first'] : FOOTBALL_HALVES;
+
+    const slotCards = `<div class="bonus-slot-stack">${orderedHalves.map(half => {
       const meta = FOOTBALL_HALF_META[half];
       const b = bonuses[half];
       if (!b) {
-        return `<button type="button" class="bonus-slot-btn" data-action="football-pick" data-half="${half}">
+        const otherHalf = half === 'first' ? 'second' : 'first';
+        const otherFinished = Boolean(bonuses[otherHalf] && bonuses[otherHalf].status !== 'active');
+        const btnClass = otherFinished ? 'bonus-slot-btn is-next' : 'bonus-slot-btn';
+        const ctaLabel = otherFinished ? `Draw ${meta.short} →` : 'Draw →';
+        return `<button type="button" class="${btnClass}" data-action="football-pick" data-half="${half}">
           <div class="bonus-slot-copy">
             <span class="bonus-slot-title">${esc(meta.label)}</span>
             <span class="bonus-slot-meta">${esc(meta.pickHint)}</span>
           </div>
-          <span class="bonus-slot-cta">Draw →</span>
+          <span class="bonus-slot-cta">${esc(ctaLabel)}</span>
         </button>`;
       }
       const card = bankMap.get(b.id);
@@ -1454,10 +1688,12 @@
       </div>
       ${warnStorage()}
       ${strip}
+      <div id="bonus-countdown" class="bonus-countdown" aria-live="polite"></div>
       ${slotCards}
       <p id="football-message" class="form-message" role="status" hidden></p>
       ${undoHtml(p, false, 'football')}
       ${footerActions}`;
+    updateBonusTimer(document.getElementById('bonus-countdown'), p, 'banner');
     expireUndoButton();
     scrollTop();
   }
@@ -1777,11 +2013,18 @@
         </div>`;
     }
 
+    const bonuses = getFootballBonuses(p);
     const bonusSummary = footballBonusSummary(p);
+    const nextDrawable =
+      bonusSummary.remaining === 1 && bonusSummary.active === 0 ? (bonuses.first ? 'second' : 'first') : null;
     let bonusBtnLabel = '⚽ Football bonus · 1 per half';
+    let bonusBtnClass = '';
     if (bonusSummary.done + bonusSummary.caught === 2) bonusBtnLabel = '⚽ Football bonus · 2/2 done';
     else if (bonusSummary.active > 0) bonusBtnLabel = `⚽ Football bonus · ${bonusSummary.active} active`;
-    else if (bonusSummary.remaining === 1) bonusBtnLabel = '⚽ Football bonus · 1 half left';
+    else if (nextDrawable) {
+      bonusBtnLabel = `⚽ Draw ${FOOTBALL_HALF_META[nextDrawable].short} bonus →`;
+      bonusBtnClass = ' bonus-callout-btn';
+    } else if (bonusSummary.remaining === 1) bonusBtnLabel = '⚽ Football bonus · 1 half left';
 
     root.innerHTML = `<button type="button" class="text-button player-back" data-action="home">← ${guestMode ? 'Back' : 'Back to arrivals'}</button>
       <div class="day-heading compact">
@@ -1794,13 +2037,15 @@
       ${undoHtml(p)}
       <div class="extras-section">
         <div class="extras-head">Matchday extras</div>
-        <button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="football-bonus">${bonusBtnLabel}</button>
+        <button type="button" class="btn btn-ghost btn-lg day-cancel${bonusBtnClass}" data-action="football-bonus">${bonusBtnLabel}</button>
+        <p id="card-bonus-timer" class="bonus-inline-hint" aria-live="polite" hidden></p>
         <div class="var-panel">
           <p id="player-var-status" class="day-small" role="status">${esc(varHint(p))}</p>
           <button type="button" class="btn btn-ghost btn-lg" data-action="record-var">Record my VAR call</button>
         </div>
       </div>
       ${renderTrophyLog(p)}`;
+    updateBonusTimer(document.getElementById('card-bonus-timer'), p, 'compact');
     expireUndoButton();
     scrollTop();
     const swapButton = root.querySelector('[data-action="swap"]');
@@ -2232,10 +2477,23 @@
       }
     }
 
+    if (action === 'close-modal') {
+      if (button.id === 'day-modal' && e.target !== button) return;
+      closeModal();
+      return;
+    }
+
     if (action === 'swap' && data.arrivals[active]) {
       const p = data.arrivals[active];
       if (!p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
-      confirmTwice(button, 'Tap again to use one skip', () => showCardChoice('swap'));
+      openSkipConfirmModal(p);
+    }
+
+    if (action === 'confirm-skip' && data.arrivals[active]) {
+      closeModal();
+      const p = data.arrivals[active];
+      if (!p || !p.current || getSkipsUsed(p) >= skipAllowance(p)) return;
+      showCardChoice('swap');
     }
 
     if (action === 'reset') {
@@ -2248,6 +2506,11 @@
   });
 
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('day-modal')) {
+      e.preventDefault();
+      closeModal();
+      return;
+    }
     const dayScreen = document.getElementById('screen-day');
     if (!pinFlow || !dayScreen || !dayScreen.classList.contains('active')) return;
     const tag = document.activeElement ? document.activeElement.tagName : '';
