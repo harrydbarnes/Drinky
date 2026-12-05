@@ -15,13 +15,13 @@ The host can invite a player to their own phone by creating an individual link (
 
 ## PINs and admin
 
-Late Arrival player PINs, the admin PIN, and the admin access log persist in browser storage on the shared phone, including after starting a new day. An admin can set a four-digit PIN to view Late Arrival cards/tallies and saved Rounds tasks, reset a player's PIN, or remove an arrival. Each admin visit is recorded and shown on the home and Late Arrival screens.
+PIN entry uses an on-screen button keypad rather than text/password inputs so mobile keyboards and password autofill never trigger. Late Arrival player PINs, the admin PIN, and the admin access log persist in browser storage on the shared phone, including after starting a new day. An admin can set a four-digit PIN to view Late Arrival cards/tallies and saved Rounds tasks, reset a player's PIN, or remove an arrival. Each admin visit is recorded and shown on the home and Late Arrival screens.
 
 PINs deter casual peeking and are stored locally without encryption. Clearing browser data removes PINs, cards, and logs.
 
 ## Rounds game
 
-Open **Set up a rounds game**, add at least two players with four-digit PINs (saved three-digit PINs from earlier sessions still work), pick maximum difficulty and adventurousness, and pass the phone around the table. Read-aloud cards are shared with the table; fail-and-drink challenges let you mark **Passed** (0 sips) or **Took sips**; secret missions can be kept for later and completed from the PIN-protected Task Hub (tap your name, enter your PIN).
+Open **Set up a rounds game**, add at least two players with four-digit PINs via the on-screen keypad (saved three-digit PINs from earlier sessions still work in Task Hub), pick maximum difficulty and adventurousness, and pass the phone around the table. Read-aloud cards are shared with the table; fail-and-drink challenges let you mark **Passed** (0 sips) or **Took sips**; secret missions can be kept for later and completed from the PIN-protected Task Hub (tap your name, tap your PIN).
 
 Players can skip anything and swap any sip for water. Keep challenges comfortable and respectful of other people and venues.
 

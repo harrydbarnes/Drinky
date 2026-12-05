@@ -62,15 +62,37 @@
 
       <div class="card surface">
         <h2>Add Players</h2>
-        <p class="day-small flush-top">Tap a regular or enter a name, then set a 4-digit PIN.</p>
+        <p class="day-small flush-top">Tap a regular or enter a name, then tap a 4-digit PIN.</p>
         <div id="classic-defaults" class="default-players" aria-label="Suggested players"></div>
-        <div class="input-row">
+        <div class="setup-name-field">
           <label class="sr-only" for="player-name">Player name</label>
-          <input type="text" id="player-name" placeholder="Player name" maxlength="20" autocomplete="off" aria-label="Player name">
-          <label class="sr-only" for="player-passcode">Four-digit player PIN</label>
-          <input type="password" id="player-passcode" placeholder="4 digits" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" aria-label="Four-digit player PIN">
-          <button type="button" id="btn-add-player" class="btn btn-accent" aria-label="Add player">+</button>
+          <input type="text" id="player-name" placeholder="Player name" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Player name">
         </div>
+        <div class="pin-pad is-compact" id="setup-pin-pad">
+          <span class="pin-stage-label">Tap a 4-digit PIN</span>
+          <div id="setup-pin-dots" class="pin-dots" role="status" aria-live="polite" aria-label="0 of 4 digits entered">
+            <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+          </div>
+          <div class="pin-keypad" role="group" aria-label="Player PIN keypad">
+            <button type="button" class="pin-key" data-pin-digit="1">1</button>
+            <button type="button" class="pin-key" data-pin-digit="2">2</button>
+            <button type="button" class="pin-key" data-pin-digit="3">3</button>
+            <button type="button" class="pin-key" data-pin-digit="4">4</button>
+            <button type="button" class="pin-key" data-pin-digit="5">5</button>
+            <button type="button" class="pin-key" data-pin-digit="6">6</button>
+            <button type="button" class="pin-key" data-pin-digit="7">7</button>
+            <button type="button" class="pin-key" data-pin-digit="8">8</button>
+            <button type="button" class="pin-key" data-pin-digit="9">9</button>
+            <button type="button" class="pin-key is-util" data-pin-action="clear">Clear</button>
+            <button type="button" class="pin-key" data-pin-digit="0">0</button>
+            <button type="button" class="pin-key is-util" data-pin-action="back" aria-label="Backspace">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="button" id="btn-add-player" class="btn btn-primary setup-add-btn">Add Player</button>
         <p id="setup-message" class="form-message" role="status" aria-live="polite" hidden></p>
         <ul id="player-list" class="player-list"></ul>
       </div>
@@ -169,14 +191,33 @@
         <h2 class="screen-title left">Task Hub</h2>
       </div>
       <div class="card surface" id="taskhub-login">
-        <p class="hub-prompt">Select your name, then enter your PIN to view your missions.</p>
+        <p class="hub-prompt">Tap your name, then tap your PIN to unlock.</p>
         <div id="taskhub-players" class="default-players" aria-label="Choose player"></div>
-        <div class="passcode-input-row">
-          <label class="sr-only" for="taskhub-passcode">Player PIN</label>
-          <input type="password" id="taskhub-passcode" class="pin-input" placeholder="PIN" maxlength="4" pattern="[0-9]{3,4}" inputmode="numeric" autocomplete="off" aria-label="Player PIN">
-          <button type="button" id="btn-taskhub-login" class="btn btn-primary">Unlock</button>
+        <div class="pin-pad" id="taskhub-pin-pad">
+          <span class="pin-stage-label" id="taskhub-pin-label">Tap your 4-digit PIN</span>
+          <div id="taskhub-pin-dots" class="pin-dots" role="status" aria-live="polite" aria-label="0 of 4 digits entered">
+            <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+          </div>
+          <div class="pin-keypad" role="group" aria-label="Task Hub PIN keypad">
+            <button type="button" class="pin-key" data-pin-digit="1">1</button>
+            <button type="button" class="pin-key" data-pin-digit="2">2</button>
+            <button type="button" class="pin-key" data-pin-digit="3">3</button>
+            <button type="button" class="pin-key" data-pin-digit="4">4</button>
+            <button type="button" class="pin-key" data-pin-digit="5">5</button>
+            <button type="button" class="pin-key" data-pin-digit="6">6</button>
+            <button type="button" class="pin-key" data-pin-digit="7">7</button>
+            <button type="button" class="pin-key" data-pin-digit="8">8</button>
+            <button type="button" class="pin-key" data-pin-digit="9">9</button>
+            <button type="button" class="pin-key is-util" data-pin-action="clear">Clear</button>
+            <button type="button" class="pin-key" data-pin-digit="0">0</button>
+            <button type="button" class="pin-key is-util" data-pin-action="back" aria-label="Backspace">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>
+              </svg>
+            </button>
+          </div>
+          <p id="taskhub-message" class="form-message" role="status" aria-live="polite" hidden></p>
         </div>
-        <p id="taskhub-message" class="form-message" role="status" aria-live="polite" hidden></p>
       </div>
       <div id="taskhub-content" style="display:none;">
         <h3 id="taskhub-player-name">Player Tasks</h3>

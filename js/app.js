@@ -158,6 +158,10 @@
   };
 
   let selectedHubPlayerId = null;
+  let setupPin = '';
+  let hubPin = '';
+  let hubBusy = false;
+  let hubTimer = null;
 
   // ─── DOM References ─────────────────────────────────────────
   const $ = (sel) => document.querySelector(sel);
@@ -175,7 +179,8 @@
     setup: {
       defaults: $('#classic-defaults'),
       nameInput: $('#player-name'),
-      passcodeInput: $('#player-passcode'),
+      pinPad: $('#setup-pin-pad'),
+      pinDots: $('#setup-pin-dots'),
       message: $('#setup-message'),
       addBtn: $('#btn-add-player'),
       playerList: $('#player-list'),
@@ -206,8 +211,9 @@
     taskhub: {
       loginSection: $('#taskhub-login'),
       players: $('#taskhub-players'),
-      passcodeInput: $('#taskhub-passcode'),
-      loginBtn: $('#btn-taskhub-login'),
+      pinPad: $('#taskhub-pin-pad'),
+      pinLabel: $('#taskhub-pin-label'),
+      pinDots: $('#taskhub-pin-dots'),
       message: $('#taskhub-message'),
       content: $('#taskhub-content'),
       playerName: $('#taskhub-player-name'),
@@ -458,6 +464,14 @@
   const AVATAR_COLORS = 8;
   const DEFAULT_NAMES = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
 
+  function updateSetupPinDots() {
+    if (!dom.setup.pinDots) return;
+    dom.setup.pinDots.setAttribute('aria-label', setupPin.length + ' of 4 digits entered');
+    dom.setup.pinDots.querySelectorAll('.pin-dot').forEach((dot, idx) => {
+      dot.classList.toggle('filled', idx < setupPin.length);
+    });
+  }
+
   function renderDefaultPlayers() {
     const container = dom.setup.defaults;
     if (!container) return;
@@ -470,7 +484,7 @@
       button.textContent = name;
       button.addEventListener('click', () => {
         dom.setup.nameInput.value = name;
-        dom.setup.passcodeInput.focus();
+        setMessage(dom.setup.message, '');
       });
       container.appendChild(button);
     });
@@ -532,7 +546,7 @@
 
   function addPlayer() {
     const name = dom.setup.nameInput.value.trim().slice(0, 20);
-    const passcode = dom.setup.passcodeInput.value.trim();
+    const passcode = setupPin;
 
     setMessage(dom.setup.message, '');
     if (!name) {
@@ -541,8 +555,12 @@
       return;
     }
     if (!/^\d{4}$/.test(passcode)) {
-      setMessage(dom.setup.message, 'PINs must contain exactly four digits.');
-      shakeElement(dom.setup.passcodeInput);
+      setMessage(dom.setup.message, 'Tap 4 digits for the player PIN.');
+      if (dom.setup.pinDots) {
+        dom.setup.pinDots.classList.add('is-error');
+        shakeElement(dom.setup.pinDots);
+        setTimeout(() => dom.setup.pinDots.classList.remove('is-error'), reducedMotionEnabled() ? 0 : 380);
+      }
       return;
     }
     if (state.players.some(player => player.name.toLowerCase() === name.toLowerCase())) {
@@ -553,23 +571,39 @@
 
     state.players.push({ id: createPlayerId(), name, passcode, drinks: 0, tasks: [] });
     dom.setup.nameInput.value = '';
-    dom.setup.passcodeInput.value = '';
-    dom.setup.nameInput.focus();
+    setupPin = '';
+    updateSetupPinDots();
     renderPlayerList();
     saveState();
+  }
+
+  if (dom.setup.pinPad) {
+    dom.setup.pinPad.addEventListener('click', (e) => {
+      const digitBtn = e.target.closest('[data-pin-digit]');
+      if (digitBtn) {
+        if (setupPin.length < 4) {
+          setupPin += digitBtn.dataset.pinDigit;
+          updateSetupPinDots();
+          setMessage(dom.setup.message, '');
+        }
+        return;
+      }
+      const actionBtn = e.target.closest('[data-pin-action]');
+      if (!actionBtn) return;
+      if (actionBtn.dataset.pinAction === 'back') {
+        setupPin = setupPin.slice(0, -1);
+      } else if (actionBtn.dataset.pinAction === 'clear') {
+        setupPin = '';
+      }
+      updateSetupPinDots();
+    });
   }
 
   dom.setup.addBtn.addEventListener('click', addPlayer);
   dom.setup.nameInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      dom.setup.passcodeInput.focus();
-    }
-  });
-  dom.setup.passcodeInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addPlayer();
+      dom.setup.nameInput.blur();
     }
   });
 
@@ -953,13 +987,83 @@
   });
 
   // ─── Task Hub ────────────────────────────────────────────────
-  dom.taskhub.loginBtn.addEventListener('click', taskhubLogin);
-  dom.taskhub.passcodeInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      taskhubLogin();
+  function getHubExpectedLength() {
+    if (selectedHubPlayerId) {
+      const selected = state.players.find(p => p.id === selectedHubPlayerId);
+      if (selected) return selected.passcode.length;
     }
-  });
+    if (state.players.length && state.players.every(p => p.passcode.length === 3)) {
+      return 3;
+    }
+    return 4;
+  }
+
+  function renderHubPinDots() {
+    const dotsEl = dom.taskhub.pinDots;
+    if (!dotsEl) return;
+    const len = getHubExpectedLength();
+    if (dom.taskhub.pinLabel) {
+      const selected = selectedHubPlayerId ? state.players.find(p => p.id === selectedHubPlayerId) : null;
+      dom.taskhub.pinLabel.textContent = selected
+        ? 'Tap ' + selected.name + '’s ' + len + '-digit PIN'
+        : 'Tap your ' + len + '-digit PIN';
+    }
+    dotsEl.setAttribute('aria-label', hubPin.length + ' of ' + len + ' digits entered');
+    dotsEl.innerHTML = Array.from({ length: len }, (_, i) =>
+      '<span class="pin-dot' + (i < hubPin.length ? ' filled' : '') + '"></span>'
+    ).join('');
+  }
+
+  function failHubPin(message) {
+    hubPin = '';
+    hubBusy = false;
+    renderHubPinDots();
+    setMessage(dom.taskhub.message, message);
+    if (dom.taskhub.pinDots) {
+      dom.taskhub.pinDots.classList.add('is-error');
+      shakeElement(dom.taskhub.pinDots);
+      setTimeout(() => dom.taskhub.pinDots.classList.remove('is-error'), reducedMotionEnabled() ? 0 : 380);
+    }
+  }
+
+  function handleHubPinDigit(digit) {
+    if (hubBusy || !/^\d$/.test(digit)) return;
+    const expectedLen = getHubExpectedLength();
+    if (hubPin.length >= expectedLen) return;
+    setMessage(dom.taskhub.message, '');
+    hubPin += digit;
+    renderHubPinDots();
+    if (hubPin.length === expectedLen) {
+      hubBusy = true;
+      hubTimer = setTimeout(taskhubLogin, reducedMotionEnabled() ? 0 : 120);
+    }
+  }
+
+  function handleHubPinAction(action) {
+    if (hubBusy) return;
+    setMessage(dom.taskhub.message, '');
+    if (action === 'back') {
+      hubPin = hubPin.slice(0, -1);
+      renderHubPinDots();
+    } else if (action === 'clear') {
+      hubPin = '';
+      renderHubPinDots();
+    }
+  }
+
+  if (dom.taskhub.pinPad) {
+    dom.taskhub.pinPad.addEventListener('click', (e) => {
+      const digitBtn = e.target.closest('[data-pin-digit]');
+      if (digitBtn) {
+        handleHubPinDigit(digitBtn.dataset.pinDigit);
+        return;
+      }
+      const actionBtn = e.target.closest('[data-pin-action]');
+      if (actionBtn) {
+        handleHubPinAction(actionBtn.dataset.pinAction);
+      }
+    });
+  }
 
   function renderTaskHubPlayers() {
     const container = dom.taskhub.players;
@@ -975,12 +1079,15 @@
       btn.textContent = player.name;
       btn.addEventListener('click', () => {
         selectedHubPlayerId = player.id;
+        hubPin = '';
+        hubBusy = false;
+        clearTimeout(hubTimer);
         setMessage(dom.taskhub.message, '');
         renderTaskHubPlayers();
-        dom.taskhub.passcodeInput.focus();
       });
       container.appendChild(btn);
     });
+    renderHubPinDots();
   }
 
   function getTaskHubTasks(player) {
@@ -1012,7 +1119,7 @@
   }
 
   function taskhubLogin() {
-    const pin = dom.taskhub.passcodeInput.value.trim();
+    const pin = hubPin;
     let player = null;
 
     if (selectedHubPlayerId) {
@@ -1020,8 +1127,7 @@
       if (selected && selected.passcode === pin) {
         player = selected;
       } else {
-        setMessage(dom.taskhub.message, 'That PIN does not match ' + (selected ? selected.name : 'the selected player') + '.');
-        shakeElement(dom.taskhub.passcodeInput);
+        failHubPin('That PIN does not match ' + (selected ? selected.name : 'the selected player') + '.');
         return;
       }
     } else {
@@ -1030,22 +1136,25 @@
         player = matches[0];
         selectedHubPlayerId = player.id;
       } else if (matches.length > 1) {
-        setMessage(dom.taskhub.message, 'Tap your name above first, then enter your PIN.');
+        hubPin = '';
+        hubBusy = false;
+        renderHubPinDots();
+        setMessage(dom.taskhub.message, 'Tap your name above first, then tap your PIN.');
         shakeElement(dom.taskhub.players);
         return;
       } else {
-        setMessage(dom.taskhub.message, 'PIN not recognised. Select your name and check the digits.');
-        shakeElement(dom.taskhub.passcodeInput);
+        failHubPin('PIN not recognised. Tap your name and try again.');
         return;
       }
     }
 
+    hubPin = '';
+    hubBusy = false;
     setMessage(dom.taskhub.message, '');
     dom.taskhub.loginSection.style.display = 'none';
     dom.taskhub.content.style.display = 'block';
     dom.taskhub.playerName.textContent = player.name + '’s Tasks';
     renderUnlockedHub(player);
-    dom.taskhub.passcodeInput.value = '';
   }
 
   function renderTaskList(ul, tasks, icon, player) {
@@ -1113,15 +1222,35 @@
   }
 
   function lockTaskHub() {
+    clearTimeout(hubTimer);
+    hubPin = '';
+    hubBusy = false;
     dom.taskhub.loginSection.style.display = 'block';
     dom.taskhub.content.style.display = 'none';
-    dom.taskhub.passcodeInput.value = '';
     setMessage(dom.taskhub.message, '');
+    renderHubPinDots();
   }
 
   dom.taskhub.logoutBtn.addEventListener('click', () => {
     lockTaskHub();
     renderTaskHubPlayers();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!dom.screens.taskhub || !dom.screens.taskhub.classList.contains('active')) return;
+    if (dom.taskhub.loginSection.style.display === 'none') return;
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      handleHubPinDigit(e.key);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      handleHubPinAction('back');
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      handleHubPinAction('clear');
+    }
   });
 
   // ─── Leaderboard ─────────────────────────────────────────────
@@ -1225,11 +1354,15 @@
   // ─── Launcher & Cross-Mode Events ────────────────────────────
   $('#open-rounds-setup').addEventListener('click', () => {
     dom.nav.bar.style.display = 'none';
+    setupPin = '';
+    updateSetupPinDots();
     renderPlayerList();
     showScreen('rounds-setup');
   });
 
   $('#rounds-setup-back').addEventListener('click', () => {
+    setupPin = '';
+    updateSetupPinDots();
     refreshResumeButton();
     showScreen('setup');
   });

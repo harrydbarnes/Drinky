@@ -225,6 +225,8 @@
   let guestRevealed = false;
   let storageAvailable = true;
   let transitionTimer = null;
+  let pinFlow = null;
+  let pinTimer = null;
   const confirmTimers = new WeakMap();
 
   try {
@@ -526,8 +528,208 @@
     return `<div class="arrival-meta">${parts.join('')}</div>`;
   }
 
+  function resetPinFlow() {
+    clearTimeout(pinTimer);
+    pinTimer = null;
+    pinFlow = null;
+  }
+
+  function stageLabelForPinFlow(flow) {
+    if (!flow) return 'Tap your 4-digit PIN';
+    if (flow.stage === 'verify') return 'Tap your 4-digit PIN';
+    if (flow.stage === 'current') return 'Tap your current PIN';
+    if (flow.stage === 'create') return flow.mode === 'change-admin' ? 'Tap a new 4-digit PIN' : 'Choose a 4-digit PIN';
+    if (flow.stage === 'confirm') return 'Confirm your 4-digit PIN';
+    return 'Tap your 4-digit PIN';
+  }
+
+  function renderPinPadHtml(flow) {
+    const stageLabel = stageLabelForPinFlow(flow);
+    const entryLength = flow.entry.length;
+    const dots = Array.from({ length: 4 }, (_, i) =>
+      `<span class="pin-dot${i < entryLength ? ' filled' : ''}"></span>`
+    ).join('');
+    const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+      .map(d => `<button type="button" class="pin-key" data-pin-digit="${d}">${d}</button>`)
+      .join('');
+    return `<div class="pin-pad" id="day-pin-pad">
+      <span class="pin-stage-label" id="day-pin-stage">${esc(stageLabel)}</span>
+      <div class="pin-dots" id="day-pin-dots" role="status" aria-live="polite" aria-label="${entryLength} of 4 digits entered">${dots}</div>
+      <div class="pin-keypad" role="group" aria-label="PIN keypad">
+        ${digits}
+        <button type="button" class="pin-key is-util" data-pin-action="clear">Clear</button>
+        <button type="button" class="pin-key" data-pin-digit="0">0</button>
+        <button type="button" class="pin-key is-util" data-pin-action="back" aria-label="Backspace">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="pin-pad-actions" id="day-pin-actions"${flow.stage === 'confirm' ? '' : ' hidden'}>
+        <button type="button" class="text-button" data-action="pin-restart">Start over</button>
+      </div>
+      <p id="day-pin-error" class="form-message" role="status" hidden></p>
+    </div>`;
+  }
+
+  function refreshDayPinUi() {
+    if (!pinFlow) return;
+    const stageEl = document.getElementById('day-pin-stage');
+    const dotsEl = document.getElementById('day-pin-dots');
+    const actionsEl = document.getElementById('day-pin-actions');
+    if (stageEl) stageEl.textContent = stageLabelForPinFlow(pinFlow);
+    if (dotsEl) {
+      dotsEl.setAttribute('aria-label', `${pinFlow.entry.length} of 4 digits entered`);
+      dotsEl.querySelectorAll('.pin-dot').forEach((dot, i) => {
+        dot.classList.toggle('filled', i < pinFlow.entry.length);
+      });
+    }
+    if (actionsEl) actionsEl.hidden = pinFlow.stage !== 'confirm';
+  }
+
+  function failDayPin(message) {
+    if (!pinFlow) return;
+    pinFlow.entry = '';
+    pinFlow.busy = false;
+    refreshDayPinUi();
+    const errorEl = document.getElementById('day-pin-error');
+    if (errorEl) {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+    const dotsEl = document.getElementById('day-pin-dots');
+    if (dotsEl) {
+      dotsEl.classList.remove('is-error', 'shake');
+      void dotsEl.offsetWidth;
+      dotsEl.classList.add('is-error', 'shake');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => dotsEl.classList.remove('is-error', 'shake'), reduced ? 0 : 380);
+    }
+  }
+
+  function completePinFlow() {
+    if (!pinFlow) return;
+    const mode = pinFlow.mode;
+    const person = pinFlow.person;
+
+    if (mode === 'quiz') {
+      resetPinFlow();
+      draft.pinVerifiedFor = keyFor(person);
+      step = 2;
+      renderQuiz();
+      return;
+    }
+    if (mode === 'unlock') {
+      resetPinFlow();
+      reveal();
+      return;
+    }
+    if (mode === 'admin') {
+      profiles.adminAccesses.push(new Date().toISOString());
+      if (!saveProfiles()) {
+        profiles.adminAccesses.pop();
+        failDayPin('Cannot record admin access on this phone.');
+        return;
+      }
+      resetPinFlow();
+      updateAdminStatus();
+      adminView();
+      return;
+    }
+    if (mode === 'change-admin') {
+      resetPinFlow();
+      adminView();
+    }
+  }
+
+  function submitPinStage() {
+    if (!pinFlow) return;
+    const code = pinFlow.entry;
+    if (!/^\d{4}$/.test(code)) {
+      failDayPin('Tap four digits.');
+      return;
+    }
+
+    if (pinFlow.stage === 'current') {
+      if (code !== profiles.admin) {
+        failDayPin('That current PIN doesn’t match.');
+        return;
+      }
+      pinFlow.stage = 'create';
+      pinFlow.firstPin = '';
+      pinFlow.entry = '';
+      pinFlow.busy = false;
+      refreshDayPinUi();
+      return;
+    }
+
+    if (pinFlow.stage === 'verify') {
+      const expected = pinFlow.person === 'admin' ? profiles.admin : profiles.players[keyFor(pinFlow.person)];
+      if (code !== expected) {
+        failDayPin('That PIN doesn’t match.');
+        return;
+      }
+      completePinFlow();
+      return;
+    }
+
+    if (pinFlow.stage === 'create') {
+      pinFlow.firstPin = code;
+      pinFlow.stage = 'confirm';
+      pinFlow.entry = '';
+      pinFlow.busy = false;
+      refreshDayPinUi();
+      return;
+    }
+
+    if (pinFlow.stage === 'confirm') {
+      if (code !== pinFlow.firstPin) {
+        failDayPin('Those PINs don’t match — tap again to confirm.');
+        return;
+      }
+      const isAdmin = pinFlow.person === 'admin';
+      const prevAdmin = profiles.admin;
+      if (isAdmin) profiles.admin = code;
+      else profiles.players[keyFor(pinFlow.person)] = code;
+      if (!saveProfiles()) {
+        if (isAdmin) profiles.admin = prevAdmin;
+        else delete profiles.players[keyFor(pinFlow.person)];
+        failDayPin('PIN could not be saved on this phone.');
+        return;
+      }
+      completePinFlow();
+    }
+  }
+
+  function handlePinDigit(digit) {
+    if (!pinFlow || pinFlow.busy || !/^\d$/.test(digit) || pinFlow.entry.length >= 4) return;
+    const errorEl = document.getElementById('day-pin-error');
+    if (errorEl) errorEl.hidden = true;
+    pinFlow.entry += digit;
+    refreshDayPinUi();
+    if (pinFlow.entry.length === 4) {
+      pinFlow.busy = true;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pinTimer = setTimeout(submitPinStage, reduced ? 0 : 120);
+    }
+  }
+
+  function handlePinAction(action) {
+    if (!pinFlow || pinFlow.busy) return;
+    const errorEl = document.getElementById('day-pin-error');
+    if (errorEl) errorEl.hidden = true;
+    if (action === 'back') {
+      pinFlow.entry = pinFlow.entry.slice(0, -1);
+      refreshDayPinUi();
+    } else if (action === 'clear') {
+      pinFlow.entry = '';
+      refreshDayPinUi();
+    }
+  }
+
   function home() {
     clearTimeout(transitionTimer);
+    resetPinFlow();
     active = null;
     draft = {};
     step = 0;
@@ -629,6 +831,7 @@
   }
 
   function inviteForm() {
+    resetPinFlow();
     setBackButtonVisible(false);
     const names = DEFAULT_PLAYERS.filter(name => !data.arrivals.some(p => keyFor(p.name) === keyFor(name)));
     root.innerHTML = `<div class="day-heading">
@@ -662,6 +865,7 @@
   }
 
   function showInvite(index) {
+    resetPinFlow();
     setBackButtonVisible(false);
     const invitation = data.arrivals[index];
     if (!invitation || !invitation.invited) return home();
@@ -686,6 +890,7 @@
     setBackButtonVisible(false);
     let content;
     if (step === 0) {
+      resetPinFlow();
       const names = DEFAULT_PLAYERS.filter(name => guestMode || !data.arrivals.some(p => keyFor(p.name) === keyFor(name)));
       const prefill = draft.name || inviteNameParam || '';
       const arrivedAt = normaliseTimeValue(draft.arrivedAt) || inviteTimeParam || nowTimeValue();
@@ -718,22 +923,22 @@
       </div>`;
     } else if (step === 1) {
       const exists = Boolean(profiles.players[keyFor(draft.name)]);
+      resetPinFlow();
+      pinFlow = {
+        mode: 'quiz',
+        person: draft.name,
+        stage: exists ? 'verify' : 'create',
+        firstPin: '',
+        entry: '',
+        busy: false,
+      };
       content = `<div class="quiz-card">
         <h1>${esc(draft.name)}, ${exists ? 'enter your PIN' : 'choose a PIN'}</h1>
-        <p>${exists ? 'Use the 4-digit PIN you set on this phone.' : 'Pick four digits so nobody else can peek at your card later.'}</p>
-        <form id="quiz-pin-form">
-          <label class="field-label" for="quiz-pin">${exists ? 'Your PIN' : 'New 4-digit PIN'}</label>
-          <input id="quiz-pin" class="pin-input" name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
-          ${
-            exists
-              ? ''
-              : '<label class="field-label pin-confirm" for="quiz-pin-confirm">Confirm PIN</label><input id="quiz-pin-confirm" class="pin-input" name="confirm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>'
-          }
-          <p id="quiz-error" class="form-message" role="status" hidden></p>
-          <button class="btn btn-primary btn-lg" type="submit">Continue →</button>
-        </form>
+        <p>${exists ? 'Tap the 4-digit PIN you set on this phone.' : 'Tap four digits so nobody else can peek at your card later.'}</p>
+        ${renderPinPadHtml(pinFlow)}
       </div>`;
     } else {
+      resetPinFlow();
       const qIndex = step - 2;
       const q = questions[qIndex];
       const bars = questions
@@ -828,23 +1033,22 @@
     if (!p || p.invited) return home();
     active = index;
     const exists = Boolean(profiles.players[keyFor(p.name)]);
+    resetPinFlow();
+    pinFlow = {
+      mode: 'unlock',
+      person: p.name,
+      stage: exists ? 'verify' : 'create',
+      firstPin: '',
+      entry: '',
+      busy: false,
+    };
     root.innerHTML = `<div class="day-heading">
         <span class="eyebrow">${ord(currentPosition())} arrival</span>
         <h1>${esc(p.name)}’s cards</h1>
-        <p>${exists ? 'Enter your 4-digit PIN to check your secret card.' : 'Choose a 4-digit PIN to protect your saved card.'}</p>
+        <p>${exists ? 'Tap your 4-digit PIN to check your secret card.' : 'Tap a 4-digit PIN to protect your saved card.'}</p>
       </div>
-      <form id="unlock-form">
-        <label class="field-label" for="unlock-pin">${exists ? 'Your PIN' : 'New PIN'}</label>
-        <input id="unlock-pin" class="pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required>
-        ${
-          exists
-            ? ''
-            : '<label class="field-label pin-confirm" for="unlock-confirm">Confirm PIN</label><input id="unlock-confirm" class="pin-input" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>'
-        }
-        <p id="unlock-error" class="form-message" role="status" hidden></p>
-        <button class="btn btn-primary btn-lg" type="submit">Unlock →</button>
-        <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>
-      </form>`;
+      <div class="surface pin-panel">${renderPinPadHtml(pinFlow)}</div>
+      <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>`;
     scrollTop();
   }
 
@@ -915,6 +1119,7 @@
   }
 
   function reveal() {
+    resetPinFlow();
     setBackButtonVisible(false);
     const p = data.arrivals[active];
     if (!p || p.invited) return home();
@@ -989,28 +1194,28 @@
   function adminGate() {
     setBackButtonVisible(false);
     const exists = Boolean(profiles.admin);
+    resetPinFlow();
+    pinFlow = {
+      mode: 'admin',
+      person: 'admin',
+      stage: exists ? 'verify' : 'create',
+      firstPin: '',
+      entry: '',
+      busy: false,
+    };
     root.innerHTML = `<div class="day-heading">
         <span class="eyebrow">Shared phone</span>
         <h1>Host admin</h1>
         <p>View cards and round-game tasks saved on this phone. Each visit is logged on the home screen.</p>
       </div>
-      <form id="admin-form">
-        <label class="field-label" for="admin-pin">${exists ? 'Admin PIN' : 'Choose an admin PIN'}</label>
-        <input id="admin-pin" class="pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required>
-        ${
-          exists
-            ? ''
-            : '<label class="field-label pin-confirm" for="admin-confirm">Confirm PIN</label><input id="admin-confirm" class="pin-input" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>'
-        }
-        <p id="admin-error" class="form-message" role="status" hidden></p>
-        <button class="btn btn-primary btn-lg" type="submit">${exists ? 'View missions' : 'Set PIN and view missions'} →</button>
-        <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>
-      </form>
+      <div class="surface pin-panel">${renderPinPadHtml(pinFlow)}</div>
+      <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>
       <p class="day-small">Invited players’ cards live on their own phones and cannot be viewed here. PINs deter casual peeking.</p>`;
     scrollTop();
   }
 
   function adminView() {
+    resetPinFlow();
     setBackButtonVisible(false);
     let classic = null;
     try {
@@ -1085,51 +1290,22 @@
 
   function changeAdminPin() {
     setBackButtonVisible(false);
+    resetPinFlow();
+    pinFlow = {
+      mode: 'change-admin',
+      person: 'admin',
+      stage: profiles.admin ? 'current' : 'create',
+      firstPin: '',
+      entry: '',
+      busy: false,
+    };
     root.innerHTML = `<div class="day-heading">
         <h1>Change admin PIN</h1>
-        <p>Choose a new four-digit PIN for this phone.</p>
+        <p>Tap your current PIN, then choose a new four-digit PIN.</p>
       </div>
-      <form id="change-admin-form">
-        <label class="field-label" for="old-admin-pin">Current PIN</label>
-        <input id="old-admin-pin" class="pin-input" name="old" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
-        <label class="field-label pin-confirm" for="new-admin-pin">New PIN</label>
-        <input id="new-admin-pin" class="pin-input" name="new" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
-        <label class="field-label pin-confirm" for="confirm-admin-pin">Confirm new PIN</label>
-        <input id="confirm-admin-pin" class="pin-input" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
-        <p id="change-admin-error" class="form-message" role="status" hidden></p>
-        <button type="submit" class="btn btn-primary btn-lg day-cancel">Save PIN</button>
-        <button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="admin-return">Cancel</button>
-      </form>`;
+      <div class="surface pin-panel">${renderPinPadHtml(pinFlow)}</div>
+      <button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="admin-return">Cancel</button>`;
     scrollTop();
-  }
-
-  function checkPin(form, person, errorId) {
-    const f = new FormData(form);
-    const pin = String(f.get('pin') || '');
-    const confirm = String(f.get('confirm') || '');
-    const error = document.getElementById(errorId);
-    const isAdmin = form.id === 'admin-form';
-    const existing = isAdmin ? profiles.admin : profiles.players[keyFor(person)];
-    const fail = message => {
-      if (error) {
-        error.textContent = message;
-        error.hidden = false;
-      }
-      return false;
-    };
-    if (!/^\d{4}$/.test(pin)) return fail('Enter a four-digit PIN.');
-    if (existing && pin !== existing) return fail('That PIN doesn’t match.');
-    if (!existing && pin !== confirm) return fail('Those PINs don’t match.');
-    if (!existing) {
-      if (isAdmin) profiles.admin = pin;
-      else profiles.players[keyFor(person)] = pin;
-      if (!saveProfiles()) {
-        if (isAdmin) profiles.admin = null;
-        else delete profiles.players[keyFor(person)];
-        return fail('PIN could not be saved on this phone. Check browser storage and try again.');
-      }
-    }
-    return true;
   }
 
   function confirmTwice(button, promptLabel, onConfirm) {
@@ -1160,64 +1336,13 @@
 
   root.addEventListener('submit', e => {
     const form = e.target;
-    if (!['invite-form', 'name-form', 'quiz-pin-form', 'unlock-form', 'admin-form', 'change-admin-form'].includes(form.id)) {
+    if (!['invite-form', 'name-form'].includes(form.id)) {
       return;
     }
     e.preventDefault();
 
-    if (form.id === 'change-admin-form') {
-      const fields = new FormData(form);
-      const old = String(fields.get('old') || '');
-      const next = String(fields.get('new') || '');
-      const confirmPin = String(fields.get('confirm') || '');
-      const error = document.getElementById('change-admin-error');
-      if (old !== profiles.admin || !/^\d{4}$/.test(next) || next !== confirmPin) {
-        error.textContent = 'Check your current PIN and confirm the new four-digit PIN.';
-        error.hidden = false;
-        return;
-      }
-      profiles.admin = next;
-      if (!saveProfiles()) {
-        profiles.admin = old;
-        error.textContent = 'The new PIN could not be saved.';
-        error.hidden = false;
-        return;
-      }
-      adminView();
-      return;
-    }
-
     if (form.id === 'name-form') {
       startName(String(new FormData(form).get('name') || ''));
-      return;
-    }
-
-    if (form.id === 'quiz-pin-form') {
-      if (checkPin(form, draft.name, 'quiz-error')) {
-        draft.pinVerifiedFor = keyFor(draft.name);
-        step = 2;
-        renderQuiz();
-      }
-      return;
-    }
-
-    if (form.id === 'unlock-form') {
-      if (checkPin(form, data.arrivals[active].name, 'unlock-error')) reveal();
-      return;
-    }
-
-    if (form.id === 'admin-form') {
-      if (!checkPin(form, 'admin', 'admin-error')) return;
-      profiles.adminAccesses.push(new Date().toISOString());
-      if (!saveProfiles()) {
-        profiles.adminAccesses.pop();
-        const error = document.getElementById('admin-error');
-        error.textContent = 'Cannot record admin access on this phone.';
-        error.hidden = false;
-        return;
-      }
-      updateAdminStatus();
-      adminView();
       return;
     }
 
@@ -1236,9 +1361,32 @@
   });
 
   root.addEventListener('click', e => {
+    const digitBtn = e.target.closest('[data-pin-digit]');
+    if (digitBtn) {
+      handlePinDigit(digitBtn.dataset.pinDigit);
+      return;
+    }
+
+    const padActionBtn = e.target.closest('[data-pin-action]');
+    if (padActionBtn) {
+      handlePinAction(padActionBtn.dataset.pinAction);
+      return;
+    }
+
     const button = e.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
+
+    if (action === 'pin-restart' && pinFlow) {
+      pinFlow.stage = 'create';
+      pinFlow.firstPin = '';
+      pinFlow.entry = '';
+      pinFlow.busy = false;
+      const errorEl = document.getElementById('day-pin-error');
+      if (errorEl) errorEl.hidden = true;
+      refreshDayPinUi();
+      return;
+    }
 
     if (action === 'home') home();
     if (action === 'new') {
@@ -1404,6 +1552,23 @@
     }
   });
 
+  document.addEventListener('keydown', e => {
+    const dayScreen = document.getElementById('screen-day');
+    if (!pinFlow || !dayScreen || !dayScreen.classList.contains('active')) return;
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      handlePinDigit(e.key);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      handlePinAction('back');
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      handlePinAction('clear');
+    }
+  });
+
   document.getElementById('open-day').addEventListener('click', () => {
     window.dispatchEvent(new Event('drinky:day-open'));
     home();
@@ -1414,6 +1579,7 @@
   });
   document.getElementById('day-back').addEventListener('click', () => {
     clearTimeout(transitionTimer);
+    resetPinFlow();
     root.innerHTML = '';
     window.dispatchEvent(new Event('drinky:day-close'));
   });
