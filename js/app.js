@@ -1068,14 +1068,22 @@
     const restored = loadState();
     renderPlayerList();
     restorePillStates();
-
-    if (restored && state.gameStarted && state.players.length >= 2) {
-      startGame();
-      renderLeaderboard();
-    } else {
-      dom.nav.bar.style.display = 'none';
-      showScreen('setup');
-    }
+    const defaults = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
+    const container = $('#classic-defaults');
+    defaults.forEach(name => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'default-player';
+      button.textContent = name;
+      button.addEventListener('click', () => {
+        dom.setup.nameInput.value = name;
+        dom.setup.passcodeInput.focus();
+      });
+      container.appendChild(button);
+    });
+    dom.nav.bar.style.display = 'none';
+    $('#resume-classic').hidden = !(restored && state.gameStarted && state.players.length >= 2);
+    showScreen('setup');
   }
 
   init();

@@ -4,7 +4,7 @@
   const KEY = 'drinky_late_arrival_v1';
   const questions = [
     { key: 'spice', title: 'How spicy are you feeling?', options: [['mild', 'Keeping it chilled'], ['medium', 'A little spicy'], ['hot', 'Bring it on']] },
-    { key: 'adventure', title: 'How adventurous?', options: [['quiet', 'Low-key, please'], ['upforit', 'Up for a laugh'], ['bold', 'Go on then']] },
+    { key: 'adventure', title: 'How adventurous?', options: [['quiet', 'Low-key, please'], ['upforit', 'Up for a laugh'], ['bold', "iPhone settings, watch out, I'm gonna be all up in you"]] },
     { key: 'gta', title: 'Who are you backing?', options: [['lucia', 'Lucia'], ['jason', 'Jason'], ['neither', 'Neither / no idea']] },
     { key: 'football', title: 'Spurs or United?', options: [['spurs', 'Spurs'], ['united', 'United'], ['neither', 'Neither / no idea']] },
     { key: 'office', title: 'Your management style today?', options: [['boss', 'Motivational boss'], ['mate', 'Everyone’s best mate'], ['observer', 'Quietly observing']] },
@@ -120,29 +120,56 @@
     [3,'mission','Persuade two people to invent an unnecessarily dramatic title for the day.',['lucia']],
     [3,'mission','Get three people to nominate a fictional character as the group’s mascot.',['mate']],
   ].map(([tier, type, text, tags], id) => ({ id, tier, type, text, tags }));
+  const harderWords = [
+    ['serendipitous','whimsical','peculiar','impeccable','magnificent','bewildered','mischievous','auspicious','resplendent','inquisitive','fanciful','unorthodox','meticulous','spectacular','inconspicuous','eccentric','illustrious','surreptitious'],
+    ['fortuitous','obstinate','conspicuous','onerous','cumbersome','pecuniary','exuberant','quintessential','perplexing','substantial','unprecedented','effervescent','outlandish','extravagant','elaborate','infamous','spontaneous','charismatic'],
+    ['ubiquitous','inexplicable','unfathomable','flabbergasted','discombobulated','ostentatious','incongruous','indisputable','superfluous','insurmountable','indispensable','exasperating','unsubstantiated','obfuscate','indubitably','magnanimous','unequivocal','persnickety']
+  ];
+  harderWords.forEach((words, index) => words.forEach(word => {
+    bank.push({ id: bank.length, tier: index + 1, type: 'word', text: `Work the word “${word}” naturally into conversation.`, tags: [] });
+  }));
   const root = document.getElementById('day-app');
+  const DEFAULT_PLAYERS = ['Harry', 'Curt', 'Tom', 'Jack', 'Olli', 'George', 'Ryan'];
+  const PROFILE_KEY = 'drinky_local_pins_v1';
   const params = new URLSearchParams(window.location.search);
   const inviteToken = params.get('invite');
   const invitePlace = Number(params.get('arrival'));
   const guestMode = /^[a-f0-9]{32}$/.test(inviteToken || '') && Number.isSafeInteger(invitePlace) && invitePlace > 0 && invitePlace <= 10000;
   const storageKey = guestMode ? KEY + '_invite_' + inviteToken : KEY;
   let data = { arrivals: [] };
-  let draft = null;
-  let active = null;
+  let profiles = { players: {}, admin: null, adminAccesses: [] };
+  let active = null, draft = {}, step = 0, storageAvailable = true, transitionTimer = null;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && Array.isArray(saved.arrivals)) data = saved;
-  } catch (_) { /* Start fresh if storage is unavailable or invalid. */ }
-  let storageAvailable = true;
-  const save = () => {
-    try { localStorage.setItem(storageKey, JSON.stringify(data)); return true; }
+    const savedProfiles = JSON.parse(localStorage.getItem(PROFILE_KEY));
+    if (savedProfiles && typeof savedProfiles === 'object') {
+      profiles.players = savedProfiles.players && typeof savedProfiles.players === 'object' ? savedProfiles.players : {};
+      profiles.admin = typeof savedProfiles.admin === 'string' ? savedProfiles.admin : null;
+      profiles.adminAccesses = Array.isArray(savedProfiles.adminAccesses) ? savedProfiles.adminAccesses : [];
+    }
+  } catch (_) { storageAvailable = false; }
+  function persist(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (_) { storageAvailable = false; return false; }
-  };
-  const esc = (value) => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n % 10] || 'th'));
-  const scrollTop = () => { document.getElementById('screen-day').scrollTop = 0; };
+  }
+  const save = () => persist(storageKey, data);
+  const saveProfiles = () => persist(PROFILE_KEY, profiles);
+  const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const keyFor = name => 'player:' + name.trim().toLocaleLowerCase();
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[n % 10] || 'th'));
   const nextPosition = () => guestMode ? invitePlace : data.arrivals.length + 1;
   const currentPosition = () => guestMode ? invitePlace : active + 1;
+  const scrollTop = () => { document.getElementById('screen-day').scrollTop = 0; };
+  const warnStorage = () => storageAvailable ? '' : '<p class="form-message" role="status">This browser can’t save the game. Keep this page open.</p>';
+  function updateAdminStatus() {
+    const count = profiles.adminAccesses.length;
+    const last = count ? new Date(profiles.adminAccesses[count - 1]).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    const message = count ? `Admin viewed missions ${count} ${count === 1 ? 'time' : 'times'}. Last opened ${last}.` : 'Admin has not viewed missions on this phone.';
+    const status = document.getElementById('admin-access-status');
+    if (status) status.textContent = message;
+    return message;
+  }
   function makeToken() {
     const bytes = new Uint8Array(16);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
@@ -161,9 +188,13 @@
     const spiceCap = { mild: 1, medium: 2, hot: 3 }[answers.spice];
     const adventureCap = { quiet: 1, upforit: 2, bold: 3 }[answers.adventure];
     const tier = Math.min(arrivalTier, spiceCap, adventureCap);
-    let choices = bank.filter(m => m.tier === tier && !exclude.includes(m.id));
-    // Even when a group has exhausted the tier, a swap should change the current card.
-    if (!choices.length) choices = bank.filter(m => m.tier === tier && m.id !== exclude[exclude.length - 1]);
+    // Original word cards remain addressable for saved games but aren't newly assigned.
+    const eligible = bank.filter(m => m.tier === tier && (m.type !== 'word' || m.id >= 108));
+    let available = eligible.filter(m => !exclude.includes(m.id));
+    if (!available.length) available = eligible.filter(m => m.id !== exclude[exclude.length - 1]);
+    const kind = Math.random() < .5 ? 'word' : 'mission';
+    let choices = available.filter(m => m.type === kind);
+    if (!choices.length) choices = available;
     const preferences = [answers.gta, answers.football, answers.office, answers.adventure];
     const scores = choices.map(m => m.tags.filter(tag => preferences.includes(tag)).length);
     const highest = Math.max(...scores);
@@ -171,116 +202,199 @@
     return matched[Math.floor(Math.random() * matched.length)];
   }
   function home() {
-    active = null; draft = null;
+    clearTimeout(transitionTimer);
+    active = null; draft = {}; step = 0;
     if (guestMode) return guestHome();
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">A game for the whole day</span><h1>The Late Arrival</h1><p>Pass one phone around, or invite someone to play on their own. Five quick questions and a secret mission for each arrival.</p></div>
-      <div class="card glass day-explainer"><div><span>01</span> Pass the phone to the next arrival.</div><div><span>02</span> They answer privately and get a mission.</div><div><span>03</span> Carry on with your day and try to pull it off.</div></div>
-      ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save your day. Progress will be lost if you close or reload the page.</p>'}
-      <p class="day-note">Later arrivals get a trickier challenge, up to the comfort level they choose. Anyone can skip or swap a mission.</p>
+    const status = updateAdminStatus();
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">For the whole day</span><h1>The Late Arrival</h1><p>Pass the phone around as each person arrives, or send them their own link.</p></div>
+      ${warnStorage()}<p class="day-note">Five questions. One secret mission. Later arrivals get a harder task, within their comfort level.</p>
       <button class="btn btn-primary btn-lg" data-action="new">${data.arrivals.length ? 'Next arrival' : 'First arrival'} →</button>
       <button class="btn btn-ghost btn-lg day-cancel" data-action="invite-form">Invite to their own phone</button>
       <div class="arrivals-head"><h2>Today’s arrivals</h2><span>${data.arrivals.length}</span></div>
-      ${data.arrivals.length ? `<p class="day-small">Tap a shared-phone player to revisit their mission or an invited player to reopen their link. Anyone using this phone can view shared-phone missions.</p><div class="arrivals">${data.arrivals.map((p,i)=>`<button class="arrival" data-action="${p.invited ? 'invite-view' : 'view'}" data-index="${i}"><span class="arrival-number">${ord(i+1)}</span><strong>${esc(p.name)}</strong><span>${p.invited ? 'Invite link →' : p.done ? '✓ Done' : 'View privately →'}</span></button>`).join('')}</div><button class="text-button reset-day" data-action="reset">Start a new day</button>` : '<p class="day-small">No one has checked in yet. The first arrival gets the gentlest start.</p>'}`;
+      ${data.arrivals.length ? `<div class="arrivals">${data.arrivals.map((p,i)=>`<button class="arrival" data-action="${p.invited ? 'invite-view' : 'view'}" data-index="${i}"><span class="arrival-number">${ord(i+1)}</span><strong>${esc(p.name)}</strong><span>${p.invited ? 'Invite link →' : 'Unlock →'}</span></button>`).join('')}</div><button class="text-button reset-day" data-action="reset">Start a new day</button>` : '<p class="day-small">No arrivals yet.</p>'}
+      <div class="admin-footer"><button class="text-button" data-action="admin">Admin</button><p class="day-small">${esc(status)}</p></div>`;
     scrollTop();
   }
   function guestHome() {
     const joined = data.arrivals.length > 0;
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Your invitation · ${ord(invitePlace)} arrival</span><h1>The Late Arrival</h1><p>You’ve been invited to play on your own phone. Answer five quick questions for your secret mission.</p></div>
-      <div class="card glass"><p class="day-note">Your place was reserved when your host made this link. Your mission stays on this phone and does not sync to the host.</p></div>
-      ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save your mission. Keep this page open.</p>'}
-      <button class="btn btn-primary btn-lg" data-action="${joined ? 'guest-view' : 'new'}">${joined ? 'View my mission privately' : 'Get started'} →</button>
-      <p class="day-small">Keep this link to return to your mission on this browser. Opening it on another device starts a separate mission.</p>`;
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Your invitation · ${ord(invitePlace)} arrival</span><h1>The Late Arrival</h1><p>Five quick questions, then your secret mission.</p></div>
+      ${warnStorage()}<button class="btn btn-primary btn-lg" data-action="${joined ? 'guest-view' : 'new'}">${joined ? 'Unlock my mission' : 'Get started'} →</button>
+      <p class="day-note">Your mission stays on this phone. Keep this link to return to it in the same browser. Your host cannot view it remotely.</p>`;
     scrollTop();
   }
   function inviteForm() {
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(nextPosition())} arrival</span><h1>Invite their phone</h1><p>Create a separate link for this person when they arrive. Their place is reserved when you create it.</p></div>
-      <form id="invite-form"><label class="field-label" for="invite-name">Who’s arriving?</label><input id="invite-name" name="name" type="text" maxlength="20" required autocomplete="off" placeholder="Player name"><p class="day-note">The name is for your list only. You’ll need to tell each person to open their own link. Their answers and mission stay on their phone.</p><p id="invite-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Create their link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>`;
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(nextPosition())} arrival</span><h1>Invite their phone</h1><p>Create a link when they arrive to reserve their place.</p></div>
+      <form id="invite-form"><label class="field-label" for="invite-name">Who’s arriving?</label><input id="invite-name" name="name" type="text" maxlength="20" required autocomplete="off" placeholder="Player name"><p class="day-note">Their answers and mission stay on their phone.</p><p id="invite-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Create their link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>`;
     scrollTop();
   }
   function showInvite(index) {
     const invitation = data.arrivals[index];
     if (!invitation || !invitation.invited) return home();
-    const url = inviteUrl(invitation, index);
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(index + 1)} arrival · link ready</span><h1>Send to ${esc(invitation.name)}</h1><p>Send this link just to them. It opens their private quiz on their own phone.</p></div>
-      ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save the invite or arrival order. Keep this page open.</p>'}
-      <label class="field-label" for="invite-link">Their invitation link</label><input id="invite-link" type="text" readonly value="${esc(url)}" aria-describedby="invite-help">
-      <p class="day-note" id="invite-help">Their place is reserved, but this phone cannot tell when they join or finish. Don’t reuse this link for someone else.</p>
-      <p id="share-message" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="button" data-action="share-invite" data-index="${index}">Share link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="copy-invite">Copy link</button><button class="text-button close-mission" data-action="home">Back to arrivals →</button>`;
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(index + 1)} arrival</span><h1>Send to ${esc(invitation.name)}</h1><p>Send this link just to them.</p></div>${warnStorage()}
+      <label class="field-label" for="invite-link">Their invitation link</label><input id="invite-link" type="text" readonly value="${esc(inviteUrl(invitation,index))}">
+      <p class="day-note">This phone cannot tell when they join or finish. Don’t reuse the link for someone else.</p><p id="share-message" class="form-message" role="status" hidden></p>
+      <button class="btn btn-primary btn-lg" type="button" data-action="share-invite">Share link →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="copy-invite">Copy link</button><button class="text-button close-mission" data-action="home">Back to arrivals →</button>`;
     scrollTop();
   }
-  function quiz() {
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(nextPosition())} arrival · just for you</span><h1>Welcome in 👋</h1><p>Keep the screen to yourself. Your answers pick the flavour of your mission.</p></div>
-      <form id="day-form"><label class="field-label" for="arrival-name">What’s your name?</label><input id="arrival-name" name="name" type="text" maxlength="20" autocomplete="off" required placeholder="Your name" value="${esc(draft?.name || '')}">
-      ${questions.map(q=>`<fieldset class="quiz-field"><legend>${esc(q.title)}</legend><div class="quiz-options">${q.options.map(([value,label])=>`<label class="quiz-option"><input type="radio" name="${q.key}" value="${value}" required ${draft?.[q.key]===value?'checked':''}><span>${esc(label)}</span></label>`).join('')}</div></fieldset>`).join('')}
-      <p class="day-note">Your choices set a comfort ceiling. Later arrivals are challenged more, never beyond it.</p><p id="day-error" class="form-message" role="status" hidden></p><button type="submit" class="btn btn-primary btn-lg">Get my secret mission →</button><button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="home">Cancel</button></form>`;
+  function renderQuiz() {
+    clearTimeout(transitionTimer);
+    const progress = step >= 2 ? `<div class="quiz-progress" aria-live="polite" aria-label="Question ${step - 1} of ${questions.length}">Question ${step - 1} of ${questions.length}</div>` : '';
+    let content;
+    if (step === 0) {
+      const names = DEFAULT_PLAYERS.filter(name => guestMode || !data.arrivals.some(p => keyFor(p.name) === keyFor(name)));
+      content = `<div class="quiz-card"><h1>Who’s arrived?</h1><p>Choose your name or add another.</p><div class="name-grid">${names.map(name=>`<button class="choice" type="button" data-action="choose-name" data-name="${esc(name)}">${esc(name)}</button>`).join('')}</div><form id="name-form"><label class="field-label" for="other-name">Someone else?</label><div class="other-name"><input id="other-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="Your name"><button class="btn btn-primary" type="submit">Continue</button></div><p id="name-error" class="form-message" role="status" hidden></p></form></div>`;
+    } else if (step === 1) {
+      const exists = Boolean(profiles.players[keyFor(draft.name)]);
+      content = `<div class="quiz-card"><h1>${esc(draft.name)}, ${exists ? 'enter your PIN' : 'choose a PIN'}</h1><p>${exists ? 'Use the PIN you chose on this phone.' : 'Use four digits. You’ll need it to view your mission again on this phone.'}</p><form id="quiz-pin-form"><label class="field-label" for="quiz-pin">${exists ? 'Your PIN' : 'New PIN'}</label><input id="quiz-pin" name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required>${exists ? '' : '<label class="field-label pin-confirm" for="quiz-pin-confirm">Confirm PIN</label><input id="quiz-pin-confirm" name="confirm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required>'}<p id="quiz-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Continue →</button></form></div>`;
+    } else {
+      const q = questions[step - 2];
+      content = `<div class="quiz-card question-card">${progress}<h1>${esc(q.title)}</h1><div class="quiz-options">${q.options.map(([value,label])=>`<button class="choice" type="button" data-action="answer" data-value="${esc(value)}">${esc(label)}</button>`).join('')}</div></div>`;
+    }
+    root.innerHTML = `<div class="day-heading compact"><span class="eyebrow">${ord(nextPosition())} arrival${draft.name ? ' · ' + esc(draft.name) : ''}</span></div>${content}<button type="button" class="text-button quiz-back" data-action="${step ? 'quiz-back' : 'home'}">← ${step ? 'Back' : 'Cancel'}</button>`;
+    scrollTop();
+    root.querySelector('.quiz-card h1')?.setAttribute('tabindex', '-1');
+    root.querySelector('.quiz-card h1')?.focus({ preventScroll: true });
+  }
+  function startName(name) {
+    name = name.trim().slice(0,20);
+    const error = document.getElementById('name-error');
+    if (!name || (!guestMode && data.arrivals.some(p => keyFor(p.name) === keyFor(name)))) {
+      error.textContent = name ? 'That name is already in today’s list.' : 'Enter your name.'; error.hidden = false; return;
+    }
+    draft.name = name; step = 1; renderQuiz();
+  }
+  function finishQuiz() {
+    const mission = choose(draft, nextPosition(), data.arrivals.map(p=>p.missionId));
+    data.arrivals.push({ name: draft.name, answers: {...draft}, missionId: mission.id, done: false });
+    active = data.arrivals.length - 1; save(); reveal();
+  }
+  function unlock(index) {
+    const p = data.arrivals[index];
+    if (!p || p.invited) return home();
+    active = index;
+    const exists = Boolean(profiles.players[keyFor(p.name)]);
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(currentPosition())} arrival</span><h1>${esc(p.name)}’s mission</h1><p>${exists ? 'Enter your PIN to view it privately.' : 'Choose a PIN to protect this saved mission.'}</p></div>
+      <form id="unlock-form"><label class="field-label" for="unlock-pin">${exists ? 'Your PIN' : 'New PIN'}</label><input id="unlock-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>${exists ? '' : '<label class="field-label pin-confirm" for="unlock-confirm">Confirm PIN</label><input id="unlock-confirm" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>'}<p id="unlock-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">Unlock mission →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>`;
     scrollTop();
   }
   function reveal() {
-    const p = data.arrivals[active]; if (!p) return home();
+    const p = data.arrivals[active]; if (!p || p.invited) return home();
     const m = bank.find(item => item.id === p.missionId); if (!m) return home();
-    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(currentPosition())} arrival · ${esc(p.name)}</span><h1>For your eyes only 🤫</h1><p>Keep this screen to yourself. You can come back to it on this phone.</p></div>
-      ${storageAvailable ? '' : '<p class="form-message" role="status">This browser cannot save your mission. Keep this page open.</p>'}
-      <div class="mission-card glass"><span class="mission-label">🔒 SECRET ${m.type === 'word' ? 'PHRASE' : 'MISSION'}</span><p>${esc(m.text)}</p><div class="mission-help">Don’t read this aloud. Work it into the day without giving the game away.</div></div>
-      <button class="btn btn-success btn-lg" data-action="done">${p.done ? '✓ Marked as done' : '✓ I pulled it off'}</button>
-      <button class="btn btn-ghost btn-lg day-cancel" data-action="swap">Swap for another mission</button><button class="text-button close-mission" data-action="home">${guestMode ? 'Hide mission →' : 'Hide mission &amp; pass the phone →'}</button>`;
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">${ord(currentPosition())} arrival · ${esc(p.name)}</span><h1>Just for you 🤫</h1><p>Keep this screen to yourself.</p></div>${warnStorage()}
+      <div class="mission-card glass"><span class="mission-label">🔒 SECRET ${m.type === 'word' ? 'WORD' : 'MISSION'}</span><p>${esc(m.text)}</p><div class="mission-help">Don’t read this aloud. Work it into the day.</div></div>
+      <button class="btn btn-primary btn-lg" data-action="home">${guestMode ? 'Hide my mission' : 'Hide &amp; pass to the next person'} →</button>
+      <button class="btn btn-ghost btn-lg day-cancel" data-action="swap">Swap mission</button>`;
     scrollTop();
   }
-  root.addEventListener('submit', e => {
-    if (e.target.id === 'invite-form') {
-      e.preventDefault();
-      const name = new FormData(e.target).get('name').trim();
-      const error = document.getElementById('invite-error');
-      if (!name || data.arrivals.some(p => p.name.toLowerCase() === name.toLowerCase())) {
-        error.textContent = name ? 'That name is already in today’s list.' : 'Enter a name.'; error.hidden = false; return;
+  function adminGate() {
+    const exists = Boolean(profiles.admin);
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Shared phone</span><h1>Admin</h1><p>View missions and round-game tasks saved on this phone. Each time you open them is shown on the home screen.</p></div>
+      <form id="admin-form"><label class="field-label" for="admin-pin">${exists ? 'Admin PIN' : 'Choose an admin PIN'}</label><input id="admin-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>${exists ? '' : '<label class="field-label pin-confirm" for="admin-confirm">Confirm PIN</label><input id="admin-confirm" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>'}<p id="admin-error" class="form-message" role="status" hidden></p><button class="btn btn-primary btn-lg" type="submit">${exists ? 'View missions' : 'Set PIN and view missions'} →</button><button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button></form>
+      <p class="day-small">Invited players’ missions stay on their own phones and can’t be viewed here. PINs prevent casual peeking; they don’t encrypt browser data.</p>`;
+    scrollTop();
+  }
+  function adminView() {
+    let classic = null;
+    try { classic = JSON.parse(localStorage.getItem('drinky_state')); } catch (_) { /* No round game saved. */ }
+    const local = data.arrivals.map(p => {
+      if (p.invited) return `<li><strong>${esc(p.name)}</strong><span>Invited on own phone</span></li>`;
+      const m = bank.find(item => item.id === p.missionId);
+      return `<li><strong>${esc(p.name)}</strong><span>${m ? esc(m.text) : 'Mission unavailable'}</span><button class="text-button" data-action="reset-player-pin" data-name="${esc(p.name)}">Reset player PIN</button></li>`;
+    }).join('');
+    const classicList = Array.isArray(classic?.players) ? classic.players.map((p, index) => {
+      const tasks = Array.isArray(p.tasks) ? p.tasks.map(t => `${esc(t.text)} (${esc(t.status)})`) : [];
+      const current = classic.phase === 'task' && classic.currentPlayerIndex === index ? classic.currentTask : null;
+      if (current && !p.tasks?.some(t => t.text === current.text && t.status === 'pending')) tasks.push(`${esc(current.text)} (current task)`);
+      return `<li><strong>${esc(p.name)}</strong><span>${tasks.length ? tasks.join('<br>') : 'No tasks yet'}</span></li>`;
+    }).join('') : '';
+    root.innerHTML = `<div class="day-heading"><span class="eyebrow">Access recorded</span><h1>Admin view</h1><p>Only tasks stored on this phone are shown.</p></div><h2 class="admin-title">Late Arrival</h2><ul class="admin-list">${local || '<li>No arrivals yet.</li>'}</ul><h2 class="admin-title">Rounds game</h2><ul class="admin-list">${classicList || '<li>No round game saved.</li>'}</ul><button class="btn btn-primary btn-lg" data-action="home">Lock and return →</button><button class="text-button close-mission" data-action="change-admin-pin">Change admin PIN</button>`;
+    scrollTop();
+  }
+  function changeAdminPin() {
+    root.innerHTML = `<div class="day-heading"><h1>Change admin PIN</h1><p>Choose a new four-digit PIN for this phone.</p></div><form id="change-admin-form"><label class="field-label" for="old-admin-pin">Current PIN</label><input id="old-admin-pin" name="old" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><label class="field-label pin-confirm" for="new-admin-pin">New PIN</label><input id="new-admin-pin" name="new" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><label class="field-label pin-confirm" for="confirm-admin-pin">Confirm new PIN</label><input id="confirm-admin-pin" name="confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><p id="change-admin-error" class="form-message" role="status" hidden></p><button type="submit" class="btn btn-primary btn-lg day-cancel">Save PIN</button><button type="button" class="btn btn-ghost btn-lg day-cancel" data-action="admin-return">Cancel</button></form>`;
+    scrollTop();
+  }
+  function checkPin(form, person, errorId) {
+    const f = new FormData(form), pin = String(f.get('pin') || ''), confirm = String(f.get('confirm') || '');
+    const error = document.getElementById(errorId);
+    const isAdmin = form.id === 'admin-form';
+    const existing = isAdmin ? profiles.admin : profiles.players[keyFor(person)];
+    const fail = message => { error.textContent = message; error.hidden = false; return false; };
+    if (!/^\d{4}$/.test(pin)) return fail('Enter a four-digit PIN.');
+    if (existing && pin !== existing) return fail('That PIN doesn’t match.');
+    if (!existing && pin !== confirm) return fail('Those PINs don’t match.');
+    if (!existing) {
+      if (isAdmin) profiles.admin = pin; else profiles.players[keyFor(person)] = pin;
+      if (!saveProfiles()) {
+        if (isAdmin) profiles.admin = null; else delete profiles.players[keyFor(person)];
+        return fail('PIN could not be saved on this phone. Check browser storage and try again.');
       }
-      data.arrivals.push({ name, invited: true, token: makeToken() });
-      save(); showInvite(data.arrivals.length - 1); return;
     }
-    if (e.target.id !== 'day-form') return;
+    return true;
+  }
+  root.addEventListener('submit', e => {
+    const form = e.target;
+    if (!['invite-form','name-form','quiz-pin-form','unlock-form','admin-form','change-admin-form'].includes(form.id)) return;
     e.preventDefault();
-    const f = new FormData(e.target), answers = Object.fromEntries(f.entries());
-    answers.name = answers.name.trim();
-    const error = document.getElementById('day-error');
-    if (!answers.name) { error.textContent='Enter your name to join.'; error.hidden=false; return; }
-    if (data.arrivals.some(p => p.name.toLowerCase() === answers.name.toLowerCase())) { error.textContent='That name is already in today’s list. Choose another name or open your existing mission.'; error.hidden=false; return; }
-    const mission = choose(answers, nextPosition(), data.arrivals.map(p=>p.missionId));
-    data.arrivals.push({ name: answers.name, answers, missionId: mission.id, done: false });
-    active = data.arrivals.length-1; save(); reveal();
+    if (form.id === 'change-admin-form') {
+      const fields = new FormData(form), old = String(fields.get('old') || ''), next = String(fields.get('new') || ''), confirmPin = String(fields.get('confirm') || ''), error = document.getElementById('change-admin-error');
+      if (old !== profiles.admin || !/^\d{4}$/.test(next) || next !== confirmPin) { error.textContent = 'Check your current PIN and confirm the new four-digit PIN.'; error.hidden = false; return; }
+      profiles.admin = next;
+      if (!saveProfiles()) { profiles.admin = old; error.textContent = 'The new PIN could not be saved.'; error.hidden = false; return; }
+      adminView(); return;
+    }
+    if (form.id === 'name-form') { startName(String(new FormData(form).get('name') || '')); return; }
+    if (form.id === 'quiz-pin-form') { if (checkPin(form, draft.name, 'quiz-error')) { step = 2; renderQuiz(); } return; }
+    if (form.id === 'unlock-form') { if (checkPin(form, data.arrivals[active].name, 'unlock-error')) reveal(); return; }
+    if (form.id === 'admin-form') {
+      if (!checkPin(form, 'admin', 'admin-error')) return;
+      profiles.adminAccesses.push(new Date().toISOString());
+      if (!saveProfiles()) { profiles.adminAccesses.pop(); const error = document.getElementById('admin-error'); error.textContent = 'Cannot record admin access on this phone.'; error.hidden = false; return; }
+      updateAdminStatus(); adminView(); return;
+    }
+    const name = String(new FormData(form).get('name') || '').trim();
+    const error = document.getElementById('invite-error');
+    if (!name || data.arrivals.some(p => keyFor(p.name) === keyFor(name))) { error.textContent = name ? 'That name is already in today’s list.' : 'Enter a name.'; error.hidden = false; return; }
+    data.arrivals.push({ name, invited: true, token: makeToken() }); save(); showInvite(data.arrivals.length - 1);
   });
   root.addEventListener('click', e => {
     const button = e.target.closest('[data-action]'); if (!button) return;
     const action = button.dataset.action;
     if (action === 'home') home();
-    if (action === 'new') { draft = {}; quiz(); }
-    if (action === 'view') { active = Number(button.dataset.index); reveal(); }
-    if (action === 'guest-view') { active = 0; reveal(); }
+    if (action === 'new') { draft = {}; step = 0; renderQuiz(); }
+    if (action === 'choose-name') startName(button.dataset.name);
+    if (action === 'quiz-back') { step--; renderQuiz(); }
+    if (action === 'answer' && step >= 2 && step - 2 < questions.length) {
+      draft[questions[step - 2].key] = button.dataset.value;
+      root.querySelectorAll('[data-action="answer"]').forEach(b => { b.disabled = true; });
+      button.classList.add('selected');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      transitionTimer = setTimeout(() => { if (step === questions.length + 1) finishQuiz(); else { step++; renderQuiz(); } }, reduced ? 0 : 180);
+    }
+    if (action === 'view') unlock(Number(button.dataset.index));
+    if (action === 'guest-view') unlock(0);
     if (action === 'invite-form' && !guestMode) inviteForm();
     if (action === 'invite-view' && !guestMode) showInvite(Number(button.dataset.index));
+    if (action === 'admin' && !guestMode) adminGate();
+    if (action === 'change-admin-pin' && !guestMode) changeAdminPin();
+    if (action === 'admin-return' && !guestMode) adminView();
+    if (action === 'reset-player-pin' && !guestMode && confirm(`Reset ${button.dataset.name}’s PIN on this phone? They’ll choose a new one next time.`)) {
+      delete profiles.players[keyFor(button.dataset.name)]; saveProfiles(); adminView();
+    }
     if (action === 'share-invite' || action === 'copy-invite') {
-      const input = document.getElementById('invite-link');
-      const message = document.getElementById('share-message');
-      const copy = async () => {
-        try { await navigator.clipboard.writeText(input.value); message.textContent = 'Link copied. Send it to this player.'; }
-        catch (_) { input.focus(); input.select(); message.textContent = 'Select and copy the link above.'; }
-        message.hidden = false;
-      };
-      if (action === 'share-invite' && navigator.share) {
-        navigator.share({ title: 'The Late Arrival', text: 'Your secret mission awaits.', url: input.value }).catch(error => { if (error.name !== 'AbortError') copy(); });
-      } else copy();
+      const input = document.getElementById('invite-link'), message = document.getElementById('share-message');
+      const copy = async () => { try { await navigator.clipboard.writeText(input.value); message.textContent = 'Link copied.'; } catch (_) { input.focus(); input.select(); message.textContent = 'Select and copy the link above.'; } message.hidden = false; };
+      if (action === 'share-invite' && navigator.share) navigator.share({ title: 'The Late Arrival', text: 'Your secret mission awaits.', url: input.value }).catch(error => { if (error.name !== 'AbortError') copy(); }); else copy();
     }
-    if (action === 'done' && data.arrivals[active]) { data.arrivals[active].done = true; save(); reveal(); }
     if (action === 'swap' && data.arrivals[active]) {
-      const p = data.arrivals[active];
-      const m = choose(p.answers, currentPosition(), [...data.arrivals.map(a=>a.missionId), p.missionId]);
-      p.missionId=m.id; p.done=false; save(); reveal();
+      const p = data.arrivals[active], m = choose(p.answers, currentPosition(), [...data.arrivals.map(a=>a.missionId), p.missionId]);
+      p.missionId = m.id; p.done = false; save(); reveal();
     }
-    if (action === 'reset' && confirm('Start a new day? This removes all arrivals and missions from this phone.')) { data = { arrivals: [] }; save(); home(); }
+    if (action === 'reset' && confirm('Start a new day? This removes the arrivals and missions from this phone. PINs and the admin access record stay.')) { data = { arrivals: [] }; save(); home(); }
   });
   document.getElementById('open-day').addEventListener('click', () => { window.dispatchEvent(new Event('drinky:day-open')); home(); });
-  document.getElementById('day-back').addEventListener('click', () => { root.innerHTML=''; window.dispatchEvent(new Event('drinky:day-close')); });
-  if (guestMode) {
-    window.dispatchEvent(new Event('drinky:day-open'));
-    document.getElementById('day-back').hidden = true;
-    home();
-  }
+  document.getElementById('open-day-admin').addEventListener('click', () => { window.dispatchEvent(new Event('drinky:day-open')); adminGate(); });
+  document.getElementById('day-back').addEventListener('click', () => { clearTimeout(transitionTimer); root.innerHTML=''; window.dispatchEvent(new Event('drinky:day-close')); });
+  updateAdminStatus();
+  if (guestMode) { window.dispatchEvent(new Event('drinky:day-open')); document.getElementById('day-back').hidden = true; home(); }
 })();
