@@ -4,14 +4,14 @@ A mobile-first, static pub and matchday party game. Open `index.html` or serve t
 
 ## The Late Arrival
 
-Pass one phone around as mates arrive, or send someone a private phone link. Pick a regular player or enter another name (and adjust the arrival time if someone rolled in earlier), set a four-digit PIN on the shared phone, answer five quick questions, and draw a secret word, timed cue, or secret mission. Logged arrival times—and how far behind the first arrival each mate turned up—are shown on Today's Arrivals.
+Pass one phone around as mates arrive, or send someone a private phone link. Pick a regular player or enter another name (and adjust the arrival time if someone rolled in earlier), set a four-digit PIN on the shared phone, answer five quick questions, and see a quick explanation before drawing a secret word, timed cue, or secret mission. The arrival list shows each shared-phone player’s number of completed cards and caught cards. Logged arrival times—and how far behind the first arrival each mate turned up—are shown on Today's Arrivals.
 
 Cards scale across four tiers (`Warm-Up`, `Getting Tricky`, `Late Penalty`, and `Properly Late`):
 - **1st arrival** starts at Tier 1; **2nd–3rd** at Tier 2; **4th–5th** at Tier 3; and **6th+** straight into Tier 4 (absurd words, two-word combos, say-it-twice challenges, and timed cues set to a weird minute like `3:41`).
 - Comfort answers cap loud social missions without downgrading late-arrival secret words or timed cues.
 - **Mark off & draw again:** Once you pull off a card, tap **Nailed it** (or **Got caught** if someone clocks you) to log it to your personal tally and draw a fresh card. Each nailed card steps your personal tier up by one.
 
-The host can invite a player to their own phone by creating an individual link (`?invite=...&arrival=...&name=...&time=...`) when that person arrives. Invited players keep everything privately on their own browser behind a tap-to-reveal privacy card instead of a PIN, and can mark off cards and draw new ones locally. Devices do not sync: the host cannot see guest cards or check whether a link was opened.
+The host can invite a player to their own phone by creating an individual link (`?invite=...&arrival=...&name=...&time=...`) when that person arrives. Invited players keep everything privately on their own browser behind a tap-to-reveal privacy card instead of a PIN, and can mark off cards and draw new ones locally. Devices do not sync: the host cannot see guest cards, card totals, or check whether a link was opened.
 
 ## PINs and admin
 
