@@ -1249,17 +1249,13 @@
   function footballBonusScreen() {
     const p = data.arrivals[active];
     if (!p || p.invited) return home();
-    const now = new Date(Date.now());
-    const started = now.getHours() >= 15;
     const bonus = p.footballBonus;
     let content;
     if (bonus) {
       const card = bankMap.get(bonus.id);
-      content = `<p class="day-note">Say your bonus word naturally before the ${bonus.target === 'half' ? 'half-time' : 'full-time'} whistle. Use the actual whistle, not a fixed clock time.</p><div class="surface mission-card"><span class="mission-label">⚽ SECRET FOOTBALL BONUS</span><div class="card-hero-word">${esc(card.display)}</div></div>${bonus.status === 'active' ? '<div class="outcome-row"><button class="btn btn-success" data-action="football-done">✓ Nailed it</button><button class="btn btn-danger-soft" data-action="football-caught">✕ Got caught</button></div>' : `<p class="day-note" role="status">Bonus ${bonus.status === 'done' ? 'completed and added to your tally' : 'marked as caught'}.</p>`}`;
-    } else if (!started) {
-      content = '<p class="day-note">This bonus opens at 3:00pm on this phone. Your current card stays active.</p>';
+      content = `<p class="day-note">Say your bonus word naturally after 3:00pm and before the ${bonus.target === 'half' ? 'half-time' : 'full-time'} whistle. Use the actual whistle, not a fixed clock time.</p><div class="surface mission-card"><span class="mission-label">⚽ SECRET FOOTBALL BONUS</span><div class="card-hero-word">${esc(card.display)}</div></div>${bonus.status === 'active' ? '<div class="outcome-row"><button class="btn btn-success" data-action="football-done">✓ Nailed it</button><button class="btn btn-danger-soft" data-action="football-caught">✕ Got caught</button></div>' : `<p class="day-note" role="status">Bonus ${bonus.status === 'done' ? 'completed and added to your tally' : 'marked as caught'}.</p>`}`;
     } else {
-      content = `<p class="day-note">One extra secret football word, alongside your current card. Choose a deadline before seeing it.</p><div class="choice-stack"><button class="card-choice" data-action="football-pick" data-target="half"><strong>Half-time whistle</strong><span>Say it before half-time</span></button><button class="card-choice" data-action="football-pick" data-target="full"><strong>Full-time whistle</strong><span>Say it before full-time</span></button></div>`;
+      content = `<p class="day-note">Draw now, then use your word after 3:00pm. Your current card stays active. Choose a deadline before seeing it.</p><div class="choice-stack"><button class="card-choice" data-action="football-pick" data-target="half"><strong>Half-time whistle</strong><span>Say it before half-time</span></button><button class="card-choice" data-action="football-pick" data-target="full"><strong>Full-time whistle</strong><span>Say it before full-time</span></button></div>`;
     }
     root.innerHTML = `<button type="button" class="text-button player-back" data-action="football-back">← Back to my card</button><div class="day-heading compact"><span class="eyebrow">One extra card</span><h1>Football bonus ⚽</h1></div>${warnStorage()}${content}`;
     scrollTop();
@@ -1267,7 +1263,7 @@
 
   function drawFootballBonus(target) {
     const p = data.arrivals[active];
-    if (!p || p.invited || p.footballBonus || !['half', 'full'].includes(target) || new Date(Date.now()).getHours() < 15) return;
+    if (!p || p.invited || p.footballBonus || !['half', 'full'].includes(target)) return;
     const used = new Set(data.arrivals.map(player => player.footballBonus?.id).filter(Boolean));
     const history = new Set(data.arrivals.flatMap(player => [player.current?.id, ...(player.seenIds || []), ...(player.completed || []).map(card => card.id)].filter(Boolean)).map(id => bankMap.get(id)?.display?.toLocaleLowerCase()).filter(Boolean));
     const options = bank.filter(card => card.bonusOnly && !used.has(card.id) && !history.has(card.display.toLocaleLowerCase()));
@@ -1866,6 +1862,7 @@
     if (action === 'football-back') reveal();
     if (action === 'football-pick') drawFootballBonus(button.dataset.target);
     if ((action === 'football-done' || action === 'football-caught') && data.arrivals[active]?.footballBonus?.status === 'active') {
+      if (new Date(Date.now()).getHours() < 15) { root.insertAdjacentHTML('beforeend', '<p class="form-message" role="status">The football bonus starts at 3:00pm.</p>'); return; }
       const bonus = data.arrivals[active].footballBonus;
       bonus.status = action === 'football-done' ? 'done' : 'caught';
       if (!save()) bonus.status = 'active';
