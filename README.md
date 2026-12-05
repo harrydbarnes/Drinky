@@ -28,3 +28,5 @@ Open **Set up a rounds game**, add at least two players with four-digit PINs via
 Players can skip anything and swap any sip for water. Keep challenges comfortable and respectful of other people and venues.
 
 GitHub Actions checks the JavaScript syntax and deploys the static site to GitHub Pages on pushes to `main`.
+
+The Late Arrival deck contains 454 cards. On a shared phone, cards seen by any player in the current game are excluded from new draws. If suitable cards run out, the game stops offering repeats. Older versions did not record every historical swap, so only history retained in the game can be excluded. Separate phones do not sync card history.

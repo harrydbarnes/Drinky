@@ -280,6 +280,25 @@
     { id: 'm4_silent_tribute', tier: 4, type: 'mission', text: 'Get the whole table to hold a serious five-second silence for a completely made-up matchday tragedy (e.g. a dropped tray of chips).', tags: ['bold', 'hot'] },
   ];
 
+
+  // Additional cards use new IDs; existing saved card IDs remain unchanged.
+  const extraDeck = {"words":["aberration","accolade","acrimony","adjudicate","affable","allegiance","ambiguous","anecdotal","arbitrary","arduous","astute","audacious","auspicious","avarice","bellicose","benevolent","bewilderment","bilious","boisterous","brevity","broadsheet","bumbling","cacophony","candid","capricious","catastrophe","cavalier","charlatan","chicanery","clandestine","coincidental","colossal","commotion","composure","concoction","conspicuous","contentious","contraption","conundrum","convivial","credible","cumbersome","cynical","debonair","debacle","deference","delectable","deliberate","delirious","derivative","despondent","diabolical","diplomatic","disgruntled","dubious","eccentric","eclectic","effervescent","elusive","embellishment","emphatic","encumbered","endeavour","enigmatic","entourage","escalation","esteemed","exasperated","exuberant","facetious","farcical","fastidious","felicitous","fervent","flamboyant","flummoxed","formidable","fortuitous","frivolous","frugal","furtive","gallivant","gargantuan","genteel","grandiose","gregarious","grievance","haphazard","harbinger","hearsay","heinous","hyperbole","idiosyncratic","illicit","impartial","impromptu","inadvertent","incongruous","indignant","indisputable","inevitable","ingenious","insolent","insurmountable","intricate","irrefutable","jocular","judicious","juxtaposition","lamentable","languid","ludicrous","magnetism","magnanimous","malarkey","manoeuvre","marvellous","mediocre","melodramatic","meticulous","millinery","misconception","misdemeanour","momentous","monumental","nefarious","nonchalant","noteworthy","obfuscate","oblivious","ominous","opulent","ostentatious","outlandish","palatial","paradox","peculiar","pedantic","perplexed","persnickety","pertinent","phenomenal","plausible","ponderous","portentous","pragmatic","precarious","prominent","quandary","quintessential","rambunctious","rapscallion","rebellious","redoubtable","remarkable","resplendent","resourceful","ridiculous","riveting","salutations","scrupulous","serendipitous","shambolic","shenanigans","soliloquy","speculative","sporadic","stupendous","substantial","superfluous","surreptitious","swashbuckling","taciturn","tantalising","tenacious","tentative","tirade","tremendous","ubiquitous","unanimous","unconventional","unequivocal","unfathomable","unprecedented","unscrupulous","venerable","verbose","versatile","whimsical","zealous"],"missions":["Get someone to name a food they have changed their mind about.","Find out which seat another player would pick on a train.","Get someone to describe their perfect Sunday morning.","Ask someone to settle whether chips need vinegar.","Find out which player prefers an aisle seat.","Get a group member to recommend a breakfast item.","Discover who in the group likes the earliest bedtime.","Get someone to name a drink they have never tried.","Find out another player’s favourite crisp shape.","Get someone to share their ideal rainy-day film genre.","Get a player to choose between a beach and a forest.","Find out what someone puts on their toast.","Get someone to mention a childhood television programme.","Find out who would pack earliest for a holiday.","Get someone to name a food they dislike for its texture.","Find out if a player prefers the window open or closed.","Get someone to suggest a good name for a dog.","Ask someone to choose the best type of potato.","Find out who would rather arrive early for a film.","Get a player to recommend a place for a quiet walk.","Ask someone what their ideal sandwich looks like.","Get someone to reveal their favourite season without asking directly.","Get two players to agree on a completely unnecessary team mascot.","Get someone to rank three types of pub snack.","Start a discussion about the worst possible soundtrack for a quiet meal.","Persuade a player to rate today’s weather like a film critic.","Get someone to invent a name for a fictional five-a-side team.","Get two people to choose a title for today’s adventure.","Get someone to describe a sandwich like a luxury product.","Start a friendly debate about the best film interval snack.","Get a player to invent an award for an everyday achievement.","Ask two people to agree on a name for a fictional pub.","Get someone to rank three modes of transport for comfort.","Start a discussion about the best animal to have as a mascot.","Get someone to give the group an imaginary radio station name.","Persuade a player to name the most dramatic household appliance.","Get someone to describe the venue in the style of an estate agent.","Start a conversation about the ideal theme tune for a commute.","Get a player to compare a snack to a famous film.","Find two different opinions on the correct amount of butter on toast.","Get someone to choose an entrance song for a fictional manager.","Start a debate about the best fictional holiday destination.","Get three people to each contribute one word to a team motto.","Persuade two players to give competing ten-second pitches for a biscuit.","Get a willing player to deliver a mock weather forecast for the group.","Get three people to vote on a mascot made from an ordinary object.","Convince two people to invent an award category for this afternoon.","Get someone to narrate a mundane decision as a nature documentary.","Persuade two players to cast a fictional film about the group.","Get three people to choose a completely unnecessary team colour.","Get a player to announce a snack like a major transfer signing.","Persuade two people to compare the same item to different films.","Get three people to each suggest a name for an imaginary boat.","Start a harmless debate and get two players to argue opposite sides.","Get someone to introduce a willing player like an awards presenter.","Persuade two people to describe the next stop using only film titles.","Get three people to name a different ingredient for an imaginary pie.","Get two players to rank the atmosphere as though judging a competition.","Get three players to invent a dramatic slogan for an ordinary object.","Convince two willing players to deliver rival speeches about the best snack.","Get three people to create the plot of a fictional group heist in one sentence each.","Persuade two players to commentate on a mundane moment as a sporting final.","Get three people to agree on a deliberately overblown group job title.","Get two players to pitch a film sequel about the venue you are in.","Persuade three people to vote on an imaginary award and announce the winner.","Get two people to invent competing advertising slogans for a drink.","Get three people to provide different dramatic chapter titles for today.","Persuade two willing players to jointly present a brief fictional awards ceremony."],"timed":["At {TIME}, casually ask whether anyone knows what time the next train is.","At {TIME}, check your watch and mention that the afternoon is flying by.","At {TIME}, ask someone whether they prefer sweet or salty snacks.","At {TIME}, casually recommend a film genre to someone.","At {TIME}, suggest that the group should pick a mascot.","At {TIME}, ask someone to rate the weather out of ten.","At {TIME}, mention that you could murder a packet of crisps.","At {TIME}, ask someone whether they would rather sit indoors or outside.","At {TIME}, make a harmless prediction about the rest of today.","At {TIME}, give a sincere compliment to someone’s choice of snack.","At {TIME}, ask someone to settle a tea-versus-coffee debate.","At {TIME}, say that the atmosphere is developing nicely.","At {TIME}, mention a fictional place you would like to visit.","At {TIME}, ask someone to name their ideal breakfast.","At {TIME}, announce that the next five minutes are strategically important.","At {TIME}, ask the group to nominate an official mascot.","At {TIME}, make a short, serious toast to an ordinary object.","At {TIME}, describe a minor event like a breaking-news bulletin.","At {TIME}, ask two people to choose a team name for the group.","At {TIME}, describe the next destination as a bold tactical decision.","At {TIME}, ask someone to rate the day like a film review.","At {TIME}, announce that this is a landmark moment for the team.","At {TIME}, ask two people to agree on the best possible entrance music.","At {TIME}, describe an everyday snack as an unlikely hero.","At {TIME}, ask someone to give an imaginary award for best timing.","At {TIME}, suggest a one-sentence title for today’s film."]};
+  const usedWordDisplays = new Set(bank.filter(c => c.type === 'word').flatMap(c => [c.display, ...(c.combo || [])]).filter(Boolean).map(v => String(v).toLocaleLowerCase()));
+  const freshWords = extraDeck.words.filter(word => !usedWordDisplays.has(word.toLocaleLowerCase()));
+  const wordCounts = [28, 36, 34, 35];
+  let wordOffset = 0;
+  wordCounts.forEach((count, index) => {
+    freshWords.slice(wordOffset, wordOffset + count).forEach((word, n) => bank.push({ id: `extra_w${index + 1}_${n}`, tier: index + 1, type: 'word', display: word, text: `Work “${word}” naturally into conversation.`, tags: [] }));
+    wordOffset += count;
+  });
+  const missionCounts = [22, 20, 16, 10];
+  let missionOffset = 0;
+  missionCounts.forEach((count, index) => {
+    extraDeck.missions.slice(missionOffset, missionOffset + count).forEach((text, n) => bank.push({ id: `extra_m${index + 1}_${n}`, tier: index + 1, type: 'mission', text, tags: [] }));
+    missionOffset += count;
+  });
+  extraDeck.timed.forEach((text, index) => bank.push({ id: `extra_t${index < 14 ? 3 : 4}_${index}`, tier: index < 14 ? 3 : 4, type: 'timed', timed: true, display: 'Timed challenge', text, tags: [] }));
+
   const bankMap = new Map(bank.map(card => [card.id, card]));
 
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -499,12 +518,7 @@
     const tierTimed = bank.filter(m => m.tier === targetTier && m.type === 'timed');
     const tierMissions = bank.filter(m => m.tier === missionTier && m.type === 'mission');
 
-    const filterFresh = list => {
-      const fresh = list.filter(m => !excludeIds.includes(m.id));
-      if (fresh.length) return fresh;
-      const nonLast = list.filter(m => m.id !== lastCardId);
-      return nonLast.length ? nonLast : list;
-    };
+    const filterFresh = list => list.filter(m => !excludeIds.includes(m.id));
 
     const missionBias = targetTier > comfortCap ? 0.15 : targetTier >= 3 ? 0.28 : 0.45;
     const timedShare = tierTimed.length ? 0.3 : 0;
@@ -523,7 +537,12 @@
       const combined = [...tierWords, ...tierTimed, ...tierMissions];
       bucket = filterFresh(combined);
     }
-    if (!bucket.length) bucket = bank;
+    // Broaden to lower tiers before declaring the unused deck exhausted.
+    if (!bucket.length) {
+      bucket = filterFresh(bank.filter(card => card.type === 'mission'
+        ? card.tier <= missionTier : card.tier <= targetTier));
+    }
+    if (!bucket.length) return null;
 
     const preferences = [
       safeAnswers.spice,
@@ -660,9 +679,10 @@
   }
 
   function activeIdsOtherThan(playerIndex) {
-    return data.arrivals
-      .filter((a, i) => i !== playerIndex && a.current && a.current.id)
-      .map(a => a.current.id);
+    return [...new Set(data.arrivals.flatMap((player, index) => {
+      if (index === playerIndex || player.invited) return [];
+      return [player.current?.id, ...(player.seenIds || []), ...(player.completed || []).map(card => card.id)].filter(Boolean);
+    }))];
   }
 
   function renderArrivalBadge(p) {
@@ -1148,6 +1168,7 @@
     const pos = nextPosition();
     const exclude = activeIdsOtherThan(-1);
     const card = choose(draft, pos, exclude, 0);
+    if (!card) { showNoCards(); return; }
     const current = makeCardInstance(card);
     const seenIds = current ? [current.id] : [];
     const answers = {
@@ -1176,6 +1197,12 @@
     setupReveal = true;
     save();
     showCardExplainer();
+  }
+
+  function showNoCards() {
+    setBackButtonVisible(false);
+    root.innerHTML = `<div class="day-heading"><h1>No fresh cards left</h1><p>All suitable cards have been seen in this game. Your existing game is still here.</p></div><button type="button" class="btn btn-primary btn-lg" data-action="home">Back to arrivals →</button>`;
+    scrollTop();
   }
 
   function showCardExplainer() {
@@ -1313,6 +1340,7 @@
       if (!card) {
         // Fallback if a stored ID doesn't exist.
         const fresh = choose(p.answers, pos, [...(p.seenIds || []), ...activeIdsOtherThan(active)], nailed);
+        if (!fresh) { showNoCards(); return; }
         p.current = makeCardInstance(fresh);
         if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
         p.missionId = p.current ? p.current.id : null;
@@ -1730,6 +1758,7 @@
       const exclude = [...(p.seenIds || []), ...activeIdsOtherThan(active)];
       const lastCardId = p.completed && p.completed.length ? p.completed[p.completed.length - 1].id : null;
       const nextCard = choose(p.answers, currentPosition(), exclude, nailed, lastCardId);
+      if (!nextCard) { showNoCards(); return; }
       p.current = makeCardInstance(nextCard);
       p.seenIds = p.seenIds || [];
       if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
@@ -1773,7 +1802,7 @@
         if (!p.seenIds.includes(oldId)) p.seenIds.push(oldId);
         const exclude = [...p.seenIds, ...activeIdsOtherThan(active)];
         const nextCard = choose(p.answers, currentPosition(), exclude, getNailedCount(p), oldId);
-        if (!nextCard) return;
+        if (!nextCard) { button.textContent = 'No unused cards available'; return; }
         p.current = makeCardInstance(nextCard);
         if (p.current && !p.seenIds.includes(p.current.id)) p.seenIds.push(p.current.id);
         p.missionId = p.current ? p.current.id : null;
