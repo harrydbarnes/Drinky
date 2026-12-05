@@ -175,6 +175,7 @@
   const dom = {
     screens: {
       setup: $('#screen-setup'),
+      day: $('#screen-day'),
       game: $('#screen-game'),
       taskhub: $('#screen-taskhub'),
       leaderboard: $('#screen-leaderboard'),
@@ -223,7 +224,7 @@
     },
     nav: {
       bar: $('#bottom-nav'),
-      buttons: $$('.nav-btn'),
+      buttons: $$('.nav-btn[data-screen]'),
     },
     emojiContainer: $('#emoji-container'),
     confettiContainer: $('#confetti-container'),
@@ -324,7 +325,8 @@
       : null;
 
     let currentTask = normaliseCurrentTask(candidate.currentTask);
-    let taskRevealed = candidate.taskRevealed === true;
+    // A reload must not expose a previously revealed private task.
+    let taskRevealed = false;
 
     if (!gameStarted) {
       phase = 'pass';
@@ -421,6 +423,11 @@
 
   // ─── Navigation ─────────────────────────────────────────────
   function showScreen(screenId) {
+    // Leaving a revealed task should not expose it when the phone is passed back.
+    if (screenId !== 'game' && screenId !== 'screen-game' && state.phase === 'task' && state.taskRevealed) {
+      state.taskRevealed = false;
+      saveState();
+    }
     Object.values(dom.screens).forEach(s => s.classList.remove('active'));
     const target = dom.screens[screenId] || document.getElementById(screenId);
     if (target) target.classList.add('active');
@@ -433,6 +440,7 @@
   dom.nav.buttons.forEach(btn => {
     btn.addEventListener('click', () => {
       const screenId = btn.dataset.screen;
+      if (screenId !== 'screen-taskhub') dom.taskhub.logoutBtn.click();
       showScreen(screenId.replace('screen-', ''));
       if (screenId === 'screen-leaderboard') renderLeaderboard();
       if (screenId === 'screen-game' && state.gameStarted) renderGamePhase();
@@ -662,6 +670,8 @@
     dom.game.taskBadge.textContent = isSecret ? '🤫 Secret Mission' : '📢 Read Aloud';
     dom.game.taskBadge.className = 'task-badge ' + (isSecret ? 'secret-mission' : 'read-aloud');
     dom.game.taskText.textContent = task.text;
+    $('#task-instruction').textContent = isSecret ? 'Keep this to yourself. Do it later without giving the game away.' : 'Read this out to the group now.';
+    $('#btn-keep').style.display = isSecret ? 'inline-flex' : 'none';
     dom.game.taskMeta.textContent = task.drinks > 0
       ? '🍺 ' + task.drinks + ' sip' + (task.drinks > 1 ? 's' : '')
       : '';
@@ -756,6 +766,14 @@
     completingTask = false;
     return true;
   }
+
+  $('#btn-keep').addEventListener('click', () => {
+    if (state.phase !== 'task' || !currentTask || currentTask.type !== 'secret' || !state.taskRevealed) return;
+    state.currentTask = null;
+    currentTask = null;
+    state.taskRevealed = false;
+    advancePlayer();
+  });
 
   dom.game.doneBtn.addEventListener('click', () => {
     if (!completeCurrentTask('done')) return;
@@ -860,7 +878,7 @@
     dom.taskhub.playerName.textContent = player.name + "'s Tasks";
 
     const tasks = getTaskHubTasks(player);
-    const secrets = tasks.filter(task => task.type === 'secret' && task.status !== 'done');
+    const secrets = tasks.filter(task => task.type === 'secret' && task.status === 'pending');
     const allDone = tasks.filter(task => task.status === 'done');
 
     renderTaskList(dom.taskhub.pendingList, secrets, '🤫');
@@ -888,6 +906,27 @@
       statusIcon.textContent = task.status === 'done' ? '✅' : task.status === 'skipped' ? '⏭️' : '⏳';
 
       li.append(taskIcon, taskText, statusIcon);
+      if (task.status === 'pending') {
+        const finish = document.createElement('button');
+        finish.type = 'button';
+        finish.className = 'btn btn-ghost task-finish';
+        finish.textContent = 'Done';
+        finish.setAttribute('aria-label', 'Mark mission done: ' + task.text);
+        finish.addEventListener('click', () => {
+          task.status = 'done';
+          saveState();
+          // Refresh the unlocked view without asking for the PIN again.
+          const player = state.players.find(p => p.tasks.includes(task));
+          if (!player) return;
+          const pending = player.tasks.filter(t => t.type === 'secret' && t.status === 'pending');
+          const done = player.tasks.filter(t => t.status === 'done');
+          renderTaskList(dom.taskhub.pendingList, pending, '🤫');
+          renderTaskList(dom.taskhub.doneList, done, '✅');
+          dom.taskhub.pendingEmpty.style.display = pending.length ? 'none' : 'block';
+          dom.taskhub.doneEmpty.style.display = done.length ? 'none' : 'block';
+        });
+        li.appendChild(finish);
+      }
       ul.appendChild(li);
     });
   }
@@ -993,6 +1032,23 @@
     el.classList.add('shake');
     setTimeout(() => el.classList.remove('shake'), reducedMotionEnabled() ? 0 : 400);
   }
+
+  $('#classic-home').addEventListener('click', () => {
+    dom.taskhub.logoutBtn.click();
+    dom.nav.bar.style.display = 'none';
+    $('#resume-classic').hidden = !state.gameStarted;
+    showScreen('setup');
+  });
+  $('#resume-classic').addEventListener('click', startGame);
+  window.addEventListener('drinky:day-open', () => {
+    dom.taskhub.logoutBtn.click();
+    dom.nav.bar.style.display = 'none';
+    showScreen('screen-day');
+  });
+  window.addEventListener('drinky:day-close', () => {
+    $('#resume-classic').hidden = !state.gameStarted;
+    showScreen('setup');
+  });
 
   // ─── Init ────────────────────────────────────────────────────
   function restorePillStates() {

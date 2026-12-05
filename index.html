@@ -23,9 +23,18 @@
     <div class="screen-content">
       <div class="logo-area">
         <h1 class="logo">🍻 Drinky</h1>
-        <p class="tagline">The Ultimate Drinking Game</p>
+        <p class="tagline">Good company. Questionable missions.</p>
       </div>
 
+      <div class="card glass day-intro">
+        <span class="eyebrow">A game for the whole day</span>
+        <h2>🍻 The Late Arrival</h2>
+        <p>Arrive, answer five quick questions and get a secret mission. The later you arrive, the trickier it gets.</p>
+        <button type="button" id="open-day" class="btn btn-primary btn-lg">Play The Late Arrival →</button>
+        <p class="day-small">Share one phone or invite friends · No account needed</p>
+      </div>
+      <div class="section-divider"><span>Or play together in rounds</span></div>
+      <button type="button" id="resume-classic" class="btn btn-ghost btn-lg" hidden>Resume your game →</button>
       <div class="card glass">
         <h2>Add Players</h2>
         <div class="input-row">
@@ -89,19 +98,21 @@
               <div class="task-card-front">
                 <div class="card-front-content">
                   <span class="tap-emoji">🃏</span>
-                  <p>Tap to reveal your task!</p>
+                  <p>Make sure only you can see, then tap to reveal.</p>
                 </div>
               </div>
               <!-- Card Back (task) -->
               <div class="task-card-back">
                 <div class="task-badge" id="task-badge"></div>
                 <p class="task-text" id="task-text" aria-live="polite"></p>
+                <div class="task-instruction" id="task-instruction"></div>
                 <div class="task-meta" id="task-meta"></div>
               </div>
             </div>
           </div>
         </div>
         <div class="task-actions" id="task-actions" style="display:none;">
+          <button type="button" id="btn-keep" class="btn btn-primary" style="display:none;">🔒 Keep for later</button>
           <button type="button" id="btn-done" class="btn btn-success">✅ Done!</button>
           <button type="button" id="btn-skip" class="btn btn-ghost">⏭️ Skip</button>
         </div>
@@ -156,8 +167,16 @@
     </div>
   </section>
 
+  <section id="screen-day" class="screen">
+    <div class="screen-content day-content">
+      <button type="button" id="day-back" class="text-button">← All games</button>
+      <div id="day-app"></div>
+    </div>
+  </section>
+
   <!-- ==================== BOTTOM NAV ==================== -->
   <nav id="bottom-nav" class="bottom-nav" style="display:none;">
+    <button type="button" id="classic-home" class="nav-btn"><span class="nav-icon">⌂</span><span class="nav-label">Games</span></button>
     <button type="button" class="nav-btn active" data-screen="screen-game">
       <span class="nav-icon">🎮</span>
       <span class="nav-label">Game</span>
@@ -173,5 +192,6 @@
   </nav>
 
   <script src="js/app.js"></script>
+  <script src="js/day.js"></script>
 </body>
 </html>
