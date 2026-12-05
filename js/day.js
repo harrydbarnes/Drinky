@@ -1331,6 +1331,28 @@
     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
   }
 
+  function footballPhase(now = new Date()) {
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    if (minutes < 15 * 60) return { title: 'Psst, new round at 3! ⚽', detail: 'Kick-off is at 3pm. Unlock your cards to draw your football bonus early.', next: 15 * 60 };
+    if (minutes < 15 * 60 + 45) return { title: 'Psst, new round! ⚽', detail: 'Football time: the first half is underway. Unlock your cards to play your football bonus.', next: 15 * 60 + 45 };
+    if (minutes < 16 * 60) return { title: 'Psst, half-time! ⚽', detail: 'The second half is due to start at 4pm. Check your football bonus.', next: 16 * 60 };
+    if (minutes < 16 * 60 + 45) return { title: 'Psst, second half! ⚽', detail: 'The match is back on. Unlock your cards to check your football bonus.', next: 16 * 60 + 45 };
+    if (minutes < 17 * 60 + 15) return { title: 'Psst, football time! ⚽', detail: 'Full time is expected around now. Use the actual whistle for your bonus.', next: 17 * 60 + 15 };
+    return { title: 'Football bonus ⚽', detail: 'Use the match whistle as your deadline when marking your bonus.' };
+  }
+
+  function updateFootballNotice(element) {
+    if (!element || !element.isConnected) return;
+    const now = new Date(Date.now());
+    const phase = footballPhase(now);
+    element.innerHTML = `<strong>${esc(phase.title)}</strong><span>${esc(phase.detail)}</span><small>Based on a 3pm kick-off; match time may vary.</small>`;
+    if (phase.next) {
+      const next = new Date(now.getTime());
+      next.setHours(Math.floor(phase.next / 60), phase.next % 60, 0, 0);
+      setTimeout(() => updateFootballNotice(element), Math.max(0, next.getTime() - now.getTime()) + 50);
+    }
+  }
+
   function unlock(index) {
     setupReveal = false;
     setBackButtonVisible(false);
@@ -1352,8 +1374,10 @@
         <h1>${esc(p.name)}’s cards</h1>
         <p>${exists ? 'Tap your 4-digit PIN to check your secret card.' : 'Tap a 4-digit PIN to protect your saved card.'}</p>
       </div>
+      <div class="football-notice" id="football-notice" aria-live="polite"></div>
       <div class="surface pin-panel">${renderPinPadHtml(pinFlow)}</div>
       <button class="btn btn-ghost btn-lg day-cancel" type="button" data-action="home">Cancel</button>`;
+    updateFootballNotice(document.getElementById('football-notice'));
     scrollTop();
   }
 
