@@ -4,7 +4,7 @@ A mobile-first, static pub and matchday party game. Open `index.html` or serve t
 
 ## The Late Arrival
 
-Pass one phone around as mates arrive, or send someone a private phone link. Pick a regular player or enter another name (and adjust the arrival time if someone rolled in earlier), set a four-digit PIN on the shared phone, answer five quick questions, and see a quick explanation before drawing a secret word, timed cue, or secret mission. The arrival list shows each shared-phone player’s completed cards, caught cards, skips used and VAR calls. Logged arrival times—and how far behind the first arrival each mate turned up—are shown on Today's Arrivals.
+Pass one phone around as mates arrive, or send someone a private phone link. Refreshing resumes an in-progress Late Arrival game on the arrivals list without revealing private cards. Pick a regular player or enter another name (and adjust the arrival time if someone rolled in earlier), set a four-digit PIN on the shared phone, answer five quick questions, and see a quick explanation before drawing a secret word, timed cue, or secret mission. The arrival list shows each shared-phone player’s completed cards, caught cards, skips used and VAR calls. Logged arrival times—and how far behind the first arrival each mate turned up—are shown on Today's Arrivals.
 
 Cards scale across four tiers (`Warm-Up`, `Getting Tricky`, `Late Penalty`, and `Properly Late`):
 - **1st arrival** starts at Tier 1; **2nd–3rd** at Tier 2; **4th–5th** at Tier 3; and **6th+** straight into Tier 4 (absurd words, two-word combos, say-it-twice challenges, and timed cues set to a weird minute like `3:41`).

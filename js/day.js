@@ -671,7 +671,7 @@
     const caught = getCaughtCount(p);
     const parts = [`<span class="arrival-score${completed ? '' : ' is-neutral'}">${completed ? '✓ ' : ''}${completed} completed</span>`];
     if (caught > 0) parts.push(`<span class="arrival-score is-busted">✕ ${caught} caught</span>`);
-    const stats = [`<span class="arrival-stat">${getSkipsUsed(p)}/${skipAllowance(p)} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
+    const stats = [`<span class="arrival-skip" aria-label="${getSkipsUsed(p)} of ${skipAllowance(p)} skips used"><span aria-hidden="true">↪</span> ${getSkipsUsed(p)}/${skipAllowance(p)} skips</span>`, `<span class="arrival-var" aria-label="${varStatus(p).total} VAR calls"><span class="arrival-var-icon" aria-hidden="true">▣</span> VAR <strong>${varStatus(p).total}</strong></span>`];
     if (!p.current) stats.push('<span>Ready to draw</span>');
     return `<div class="arrival-meta arrival-meta-stacked"><div class="arrival-meta-row">${parts.join('')}</div><div class="arrival-meta-row">${stats.join('')}</div></div>`;
   }
@@ -1830,6 +1830,10 @@
   if (guestMode) {
     window.dispatchEvent(new Event('drinky:day-open'));
     setBackButtonVisible(false);
+    home();
+  } else if (data.arrivals.length) {
+    // Restore the public arrivals list, never an unlocked private card.
+    window.dispatchEvent(new Event('drinky:day-open'));
     home();
   }
 })();

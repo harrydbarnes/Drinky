@@ -1952,3 +1952,5 @@ input::placeholder {
 
 .arrival-meta-stacked { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .arrival-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.arrival-skip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(119, 177, 222, .35); border-radius: 6px; padding: 2px 6px; color: #add7f4; background: rgba(119, 177, 222, .1); font-size: .7rem; font-weight: 800; white-space: nowrap; }
