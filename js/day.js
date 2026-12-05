@@ -375,6 +375,7 @@
   let guestRevealed = false;
   let setupReveal = false;
   let justFinished = false;
+  let justDrewBonusHalf = null;
   let lastUndo = null;
   const UNDO_WINDOW_MS = 30000;
   let cardChoiceMode = null;
@@ -1241,6 +1242,7 @@
     guestRevealed = false;
     setupReveal = false;
     justFinished = false;
+    justDrewBonusHalf = null;
     if (guestMode) return guestHome();
 
     setBackButtonVisible(true);
@@ -1603,6 +1605,41 @@
     if (!p || p.invited) return home();
     setBackButtonVisible(false);
     const bonuses = getFootballBonuses(p);
+
+    if (justDrewBonusHalf && bonuses[justDrewBonusHalf]?.status === 'active') {
+      const half = justDrewBonusHalf;
+      const meta = FOOTBALL_HALF_META[half];
+      const card = bankMap.get(bonuses[half].id);
+      const wordText = card ? card.display : 'Bonus word';
+      const hideBtnLabel = guestMode ? 'Got it — hide my screen' : 'Got it — hide &amp; pass phone →';
+      root.innerHTML = `<button type="button" class="text-button player-back" data-action="football-overview">← Back to football bonuses</button>
+        <div class="day-heading compact">
+          <span class="eyebrow">⚽ ${esc(meta.label)} · ${esc(meta.deadline)}</span>
+          <h1>Your ${esc(meta.label.toLowerCase())}</h1>
+          <p>${
+            guestMode
+              ? `Memorise this word, then hide your screen. Say it before the ${esc(meta.whistle)} and reopen later to mark it off.`
+              : `Memorise this word, then pass the phone. Say it before the ${esc(meta.whistle)} and unlock your name later to mark it off.`
+          }</p>
+        </div>
+        ${warnStorage()}
+        <div class="surface mission-card">
+          <div class="mission-card-head">
+            <span class="mission-label">⚽ ${esc(meta.label.toUpperCase())}</span>
+            <span class="tier-pill">${esc(meta.deadline)}</span>
+          </div>
+          <div class="card-hero-word">${esc(wordText)}</div>
+          <p class="mission-help">${esc(meta.hint)} Use the actual whistle.</p>
+          <div class="card-privacy">Don’t read this aloud. Keep a straight face.</div>
+        </div>
+        <div class="day-actions-stack">
+          <button type="button" class="btn btn-primary btn-lg" data-action="home">${hideBtnLabel}</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-action="football-overview">View both halves</button>
+        </div>`;
+      scrollTop();
+      return;
+    }
+
     const summary = footballBonusSummary(p);
     const finishedCount = summary.done + summary.caught;
 
@@ -1677,7 +1714,6 @@
         </div>`
       : `<div class="day-actions-stack bonus-footer-actions">
           <button type="button" class="btn btn-primary btn-lg" data-action="home">${guestMode ? 'Done — hide my screen' : 'Done — hide &amp; pass phone →'}</button>
-          <button type="button" class="btn btn-ghost btn-lg" data-action="football-back">Back to my card</button>
         </div>`;
 
     root.innerHTML = `<button type="button" class="text-button player-back" data-action="football-back">← Back to my card</button>
@@ -1725,6 +1761,7 @@
       footballBonusScreen();
       return;
     }
+    justDrewBonusHalf = half;
     footballBonusScreen();
   }
 
@@ -2420,8 +2457,9 @@
     if (action === 'pick-card') { if (button.dataset.kind === 'wildcard') confirmWildcard(); else selectCard(button.dataset.kind); }
     if (action === 'confirm-wildcard') selectCard('wildcard');
     if (action === 'cancel-wildcard') showCardChoice(cardChoiceMode);
-    if (action === 'football-bonus') { justFinished = false; footballBonusScreen(); }
-    if (action === 'football-back') reveal();
+    if (action === 'football-bonus') { justFinished = false; justDrewBonusHalf = null; footballBonusScreen(); }
+    if (action === 'football-back') { justDrewBonusHalf = null; reveal(); }
+    if (action === 'football-overview') { justDrewBonusHalf = null; footballBonusScreen(); }
     if (action === 'football-pick') drawFootballBonus(button.dataset.half);
     if ((action === 'football-done' || action === 'football-caught') && data.arrivals[active]) {
       const half = button.dataset.half;
