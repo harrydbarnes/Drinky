@@ -303,6 +303,10 @@
   const footballWords = ['touchline','nutmeg','sweeper','woodwork','handball','equaliser','hat-trick','clearance','striker','substitute','goalkeeper','captain','freekick','penalty','overhead','backheel','corner','throughball','header','kickoff','winger','scoreline','playmaker','pressing'];
   footballWords.forEach((word, index) => bank.push({ id: `football_bonus_${index}`, tier: 1, type: 'word', display: word, text: `Work “${word}” into conversation.`, tags: [], bonusOnly: true }));
 
+  // New British matchday bonus deck. Original IDs remain for cards already drawn.
+  const britishFootballWords = ['gaffer','away day','clean sheet','relegation scrap','six-pointer','top bins','the terraces','injury time','the dugout','park the bus','in the mixer','box-to-box','nil-nil','one-nil','the offside trap','the magic sponge','extra time','stoppage time','the away end','football league','jumpers for goalposts','last gasp winner','cup upset','the league table','squeaky bum time','route one','the touchline','the halfway line','a game of two halves','the dressing room','the floodlights','back of the net','the final whistle','a local derby','the relegation zone','the promotion race','a cup replay','the travelling fans','the club crest','the penalty spot'];
+  britishFootballWords.forEach((word, index) => bank.push({ id: `uk_football_bonus_${index}`, tier: 1, type: 'word', display: word, text: `Work “${word}” into conversation.`, tags: [], bonusOnly: true, britishFootball: true }));
+
   const bankMap = new Map(bank.map(card => [card.id, card]));
 
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -1315,7 +1319,7 @@
     if (!p || p.invited || p.footballBonus || !['half', 'full'].includes(target)) return;
     const used = new Set(data.arrivals.map(player => player.footballBonus?.id).filter(Boolean));
     const history = new Set(data.arrivals.flatMap(player => [player.current?.id, ...(player.seenIds || []), ...(player.completed || []).map(card => card.id)].filter(Boolean)).map(id => bankMap.get(id)?.display?.toLocaleLowerCase()).filter(Boolean));
-    const options = bank.filter(card => card.bonusOnly && !used.has(card.id) && !history.has(card.display.toLocaleLowerCase()));
+    const options = bank.filter(card => card.bonusOnly && card.britishFootball && !used.has(card.id) && !history.has(card.display.toLocaleLowerCase()));
     if (!options.length) { root.insertAdjacentHTML('beforeend', '<p class="form-message" role="status">No unused football bonus words remain.</p>'); return; }
     const card = options[Math.floor(Math.random() * options.length)];
     p.footballBonus = { id: card.id, target, status: 'active' };
