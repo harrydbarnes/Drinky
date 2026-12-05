@@ -270,7 +270,8 @@ body::after {
 
 /* ---------- Inputs ---------- */
 input[type="text"],
-input[type="tel"] {
+input[type="tel"],
+input[type="password"] {
   background: rgba(255,255,255,0.08);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);
@@ -894,11 +895,6 @@ body { overscroll-behavior-y: contain; }
 .field-label { display: block; }
 .quiz-field { border: 0; margin: 26px 0; min-width: 0; }
 .quiz-options { display: grid; gap: 8px; }
-.quiz-option { position: relative; display: block; cursor: pointer; }
-.quiz-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.quiz-option span { display: block; padding: 14px 16px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-bg); color: #e8e4f0; line-height: 1.3; }
-.quiz-option input:checked + span { border-color: #ffb17f; background: rgba(255,107,107,.2); color: white; box-shadow: inset 4px 0 #ffb17f; }
-.quiz-option input:focus-visible + span, button:focus-visible { outline: 3px solid #48dbfb; outline-offset: 3px; }
 .day-cancel { margin-top: 10px; }
 .mission-card { padding: 26px 22px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(255,159,243,.15), rgba(72,219,251,.1)); }
 .mission-label { color: #ffcefa; font-size: .78rem; font-weight: 900; letter-spacing: .08em; }
@@ -910,3 +906,33 @@ body { overscroll-behavior-y: contain; }
 .task-instruction { margin-top: 14px; }
 @media (max-width: 360px) { .input-row { grid-template-columns: minmax(0, 1fr) 80px 48px; } .input-row input { padding-left: 10px; padding-right: 10px; } }
 .task-finish { margin-left: auto; padding: 10px 12px; flex-shrink: 0; }
+
+/* Simple, one-question-at-a-time arrival flow */
+.default-players { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+.default-player { color: var(--text-primary); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 9px 11px; font: inherit; font-size: .85rem; cursor: pointer; }
+.admin-home { border-top: 1px solid var(--glass-border); margin-top: 16px; padding-top: 6px; }
+.admin-home .day-small { margin: 0; }
+.day-heading.compact { margin: 24px 0 14px; }
+.quiz-card { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 22px; }
+.quiz-card h1 { font-size: clamp(1.5rem, 6vw, 1.85rem); line-height: 1.2; letter-spacing: -.025em; margin-bottom: 12px; }
+.quiz-card p { color: var(--text-secondary); line-height: 1.5; margin-bottom: 18px; }
+.question-card { animation: question-enter .2s ease-out both; }
+@keyframes question-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.quiz-progress { color: #e7bd86; font-size: .75rem; font-weight: 700; margin-bottom: 16px; }
+.name-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0 0 22px; }
+.choice { width: 100%; min-height: 50px; padding: 13px 15px; border: 1px solid rgba(255,255,255,.15); border-radius: 9px; background: rgba(255,255,255,.06); color: white; text-align: left; font: inherit; line-height: 1.4; cursor: pointer; }
+.choice:active, .choice.selected { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.45); }
+.choice:focus-visible, .default-player:focus-visible { outline: 3px solid #48dbfb; outline-offset: 2px; }
+.other-name { display: flex; gap: 8px; }
+.other-name input { min-width: 0; }
+.other-name .btn { padding-inline: 14px; }
+.quiz-back { margin-top: 12px; }
+.pin-confirm { margin-top: 18px; }
+#quiz-pin-form .btn, #unlock-form .btn, #admin-form .btn { margin-top: 20px; }
+.admin-footer { margin-top: 26px; border-top: 1px solid var(--glass-border); }
+.admin-footer .day-small { margin-top: 0; }
+.admin-title { font-size: 1.1rem; margin: 22px 0 10px; }
+.admin-list { list-style: none; display: grid; gap: 8px; margin: 0 0 22px; }
+.admin-list li { display: grid; gap: 6px; padding: 14px; border-radius: 10px; background: rgba(255,255,255,.06); line-height: 1.5; overflow-wrap: anywhere; }
+.admin-list span { color: var(--text-secondary); }
+.admin-list .text-button { font-size: .85rem; }

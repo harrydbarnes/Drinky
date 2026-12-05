@@ -32,11 +32,14 @@
         <p>Arrive, answer five quick questions and get a secret mission. The later you arrive, the trickier it gets.</p>
         <button type="button" id="open-day" class="btn btn-primary btn-lg">Play The Late Arrival →</button>
         <p class="day-small">Share one phone or invite friends · No account needed</p>
+        <div class="admin-home"><button type="button" id="open-day-admin" class="text-button">Admin</button><p class="day-small" id="admin-access-status" aria-live="polite"></p></div>
       </div>
       <div class="section-divider"><span>Or play together in rounds</span></div>
       <button type="button" id="resume-classic" class="btn btn-ghost btn-lg" hidden>Resume your game →</button>
       <div class="card glass">
         <h2>Add Players</h2>
+        <p class="day-small">Choose a player, then enter their PIN.</p>
+        <div id="classic-defaults" class="default-players" aria-label="Suggested players"></div>
         <div class="input-row">
           <label class="sr-only" for="player-name">Player name</label>
           <input type="text" id="player-name" placeholder="Player name" maxlength="20" autocomplete="off" aria-label="Player name">
